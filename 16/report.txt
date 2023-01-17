@@ -1,0 +1,15 @@
+DD
+JJ
+BB HH
+CC
+EE
+
+BB CC DD EE HH JJ
+BB CC EE HH
+CC EE
+
+0 - (26) - BB CC DD EE HH JJ - AA/0 AA/0
+@@@480 - (24) - BB CC EE HH - DD/0 JJ/1
+963 - (23) - BB CC EE - HH/4 JJ/0
+1628 - (19) - CC EE - HH/0 BB/0
+1662 - (17) - - EE/2 CC/0
