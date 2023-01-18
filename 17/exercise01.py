@@ -1,73 +1,86 @@
 from typing import List, Tuple, Set
 
-def add_tuples(*tuples: Tuple[int, int]) -> Tuple[int, int]:
-  return tuple(
-    map(
-      sum,
-      zip(*tuples),
-    ),
-  )
+class Position:
+  def __init__(self, x: int, y: int):
+    self.x = x
+    self.y = y
+
+  def __add__(self, other: "Position"):
+    return Position(self.x + other.x, self.y + other.y)
+
+  def __eq__(self, other: object):
+    if not isinstance(other, Position):
+      return NotImplemented
+    return self.x == other.x and self.y == other.y
+
+  def __hash__(self):
+    return hash((self.x, self.y))
+
 
 class Rock:
-  def __init__(self, *positions: tuple[int, int]):
-    self.positions = set(positions)
-    self.height = max(abs(p[1]) for p in self.positions) + 1
+  def __init__(self, position: Position, *stone_positions: Tuple[int, int]):
+    self.position = position
+    self.stone_positions = set(map(lambda s:Position(*s), stone_positions))
+
+  def stones(self):
+    for stone_position in self.stone_positions:
+      yield stone_position + self.position
+
 
 class Pit:
   def __init__(self, width: int):
     self.width = width
     self.rock_height = 0
-    self.space: Set[Tuple[int, int]] = {(0, x) for x in range(self.width)}
-    self.rock: Rock | None = None
-    self.rock_position: Tuple[int, int] | None = None
+    self.space: Set[Position] = set()
 
-  def add_rock(self, rock: Rock):
-    self.rock = rock
-    self.rock_position = (2, self.rock_height + 3 + rock.height)
-
-  def move_rock(self, direction: Tuple[int, int]):
-    if self.rock is None or self.rock_position is None:
-      raise Exception('Must add a rock before trying to move it')
-
-    for position in self.rock.positions:
-      target_position = add_tuples(
-        self.rock_position,
-        direction,
-        position,
-      )
-      if target_position[0] < 0 or target_position[0] >= self.width or target_position in self.space:
+  def test_rock(self, rock: Rock, delta: Position = Position(0,0)):
+    for stone in rock.stones():
+      test_stone = stone + delta
+      if test_stone.x < 0 or \
+        test_stone.x >= self.width or \
+        test_stone.y <= 0 or \
+        test_stone in self.space:
         return False
 
-    self.rock_position = add_tuples(self.rock_position, direction)
     return True
 
-  def settle_rock(self):
-    if self.rock is None or self.rock_position is None:
-      raise Exception('Must add a rock before trying to settle it')
+  def settle_rock(self, rock: Rock):
+    new_stones = set(rock.stones())
+    self.rock_height = max(self.rock_height, *(s.y for s in new_stones))
+    self.space |= new_stones
 
-    new_positions = {add_tuples(position, self.rock_position) for position in self.rock.positions}
-    self.rock_height = max(self.rock_height, *(p[1] for p in new_positions))
-    self.space |= new_positions
-    self.rock = None
-    self.rock_position = None
+  def print(self, rock: Rock | None = None):
+    rock_positions = set(rock.stones() if rock is not None else[])
+    for y in range(max([self.rock_height, *(r.y for r in rock_positions)]), 0, -1):
+      for x in range(self.width):
+        p = Position(x, y)
+        char = '.'
+        if p in rock_positions:
+          char = '@'
+        elif p in self.space:
+          char = '#'
+        print(char, end = '')
+      print()
 
 directions = {
-  '>': (1,0),
-  '<': (-1,0),
+  '>': Position(1,0),
+  '<': Position(-1,0),
 }
 
-wind: List[Tuple[int, int]] = []
+gravity = Position(0,-1)
+
+wind: List[Position] = []
 
 for line in open(0):
   for char in line.strip():
     wind.append(directions[char])
 
-rocks = [
-  Rock((0, 0), (0, 1), (0, 2), (0, 3)),
-  Rock((0, 1), (1, 0), (1, 1), (1, 2), (2, 1)),
-  Rock((0, 2), (1, 2), (2, 0), (2, 1), (2, 2)),
-  Rock((0, 0), (1, 0), (2, 0), (3, 0)),
-  Rock((0, 0), (0, 1), (1, 0), (1, 1)),
+rock_models: List[List[Tuple[int, int]]] = [
+  [(0, 0), (1, 0), (2, 0), (3, 0)],
+  [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)],
+  [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2)],
+  [(0, 0), (0, 1), (0, 2), (0, 3)],
+  [(0, 0), (1, 0), (0, 1), (1, 1)],
 ]
 
 pit = Pit(7)
@@ -75,13 +88,16 @@ rock_index = 0
 wind_index = 0
 
 for _ in range(2022):
-  pit.add_rock(rocks[rock_index])
-  rock_index = (rock_index + 1) % len(rocks)
+  rock = Rock(Position(2, pit.rock_height + 3 + 1), *rock_models[rock_index])
+  rock_index = (rock_index + 1) % len(rock_models)
   can_fall = True
   while can_fall:
-    pit.move_rock(wind[wind_index])
+    if pit.test_rock(rock, wind[wind_index]):
+      rock.position += wind[wind_index]
     wind_index = (wind_index + 1) % len(wind)
-    can_fall = pit.move_rock((0, -1))
-  pit.settle_rock()
+    can_fall = pit.test_rock(rock, gravity)
+    if can_fall:
+      rock.position += gravity
+  pit.settle_rock(rock)
 
 print(pit.rock_height)
