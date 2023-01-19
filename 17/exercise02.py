@@ -86,7 +86,9 @@ rock_index = 0
 wind_index = 0
 gravity = Position(0, -1)
 
-for _ in range(2022):
+i = 0
+result = 0
+while i < 2022:
   rock = Rock(Position(2, pit.rock_height + 3 + 1), *rock_models[rock_index])
   can_fall = True
   while can_fall:
@@ -97,7 +99,9 @@ for _ in range(2022):
     if can_fall:
       rock.position += gravity
   pit.settle_rock(rock)
+  result = pit.rock_height
 
   rock_index = (rock_index + 1) % len(rock_models)
+  i += 1
 
-print(pit.rock_height)
+print(result)
