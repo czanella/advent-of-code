@@ -1,5 +1,7 @@
 from typing import List, Tuple, Set
 
+NUMBER_OF_ROCKS = 1000000000000
+
 class Position:
   def __init__(self, x: int, y: int):
     self.x = x
@@ -49,51 +51,6 @@ class Pit:
     self.rock_height = max(self.rock_height, *(s.y for s in new_stones))
     self.space |= new_stones
 
-  def has_line(self, y: int):
-    return all((Position(x, y) in self.space) for x in range(self.width))
-
-  def crop(self):
-    queue: List[Position] = [Position(0, self.rock_height + 1)]
-    visited: Set[Position] = set()
-    new_space: Set[Position] = set()
-    directions = [
-      Position(-1, 0),
-      Position(1, 0),
-      Position(0, -1),
-      Position(0, 1),
-    ]
-
-    while queue:
-      current = queue[0]
-      queue = queue[1:]
-      for direction in directions:
-        next = current + direction
-        if next.x < 0 or \
-          next.x >= self.width or \
-          next.y > self.rock_height + 1 or \
-          next.y <= 0 or \
-          next in visited:
-          continue
-        if next in self.space:
-          new_space.add(next)
-        else:
-          queue.append(next)
-      visited.add(current)
-
-    self.space = new_space
-
-  def print(self, rock: Rock | None = None):
-    rock_positions = set(rock.stones() if rock is not None else[])
-    for y in range(max([self.rock_height, *(r.y for r in rock_positions)]), 0, -1):
-      for x in range(self.width):
-        p = Position(x, y)
-        char = '.'
-        if p in rock_positions:
-          char = '@'
-        elif p in self.space:
-          char = '#'
-        print(char, end = '')
-      print()
 
 directions = {
   '>': Position(1,0),
@@ -119,9 +76,30 @@ rock_index = 0
 wind_index = 0
 gravity = Position(0, -1)
 
-i = 0
+cycle: List[Tuple[Tuple[int, int], int]] = []
+cycle_set: Set[Tuple[int, int]] = set()
+
 result = 0
-while i < 2022:
+while True:
+  cycle_step = (wind_index, rock_index)
+  if rock_index == 0 and cycle_step in cycle_set:
+    cycle_start_index, _ = next(
+      filter(
+        lambda x: x[1][0] == cycle_step,
+        enumerate(cycle)
+      )
+    )
+    cycle_size = len(cycle) - cycle_start_index
+    height_start = cycle[cycle_start_index][1]
+    height_per_cycle = pit.rock_height - height_start
+    number_of_full_cycles = (NUMBER_OF_ROCKS - cycle_start_index) // cycle_size
+    cycle_end_index = (NUMBER_OF_ROCKS - cycle_start_index) % cycle_size + cycle_start_index
+    result = height_per_cycle * number_of_full_cycles + cycle[cycle_end_index][1]
+    break
+  else:
+    cycle.append((cycle_step, pit.rock_height))
+    cycle_set.add(cycle_step)
+
   rock = Rock(Position(2, pit.rock_height + 3 + 1), *rock_models[rock_index])
   can_fall = True
   while can_fall:
@@ -134,12 +112,5 @@ while i < 2022:
   pit.settle_rock(rock)
   result = pit.rock_height
   rock_index = (rock_index + 1) % len(rock_models)
-  if rock_index == 0 and wind_index == 0:
-    print(f'i: {i}')
-    print(f'pit height: {pit.rock_height}')
-    print(f'Has lid? {pit.has_line(pit.rock_height)}')
-  i += 1
-  if len(pit.space) > 1000:
-    pit.crop()
 
 print(result)
