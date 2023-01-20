@@ -49,6 +49,9 @@ class Pit:
     self.rock_height = max(self.rock_height, *(s.y for s in new_stones))
     self.space |= new_stones
 
+  def has_line(self, y: int):
+    return all((Position(x, y) in self.space) for x in range(self.width))
+
   def print(self, rock: Rock | None = None):
     rock_positions = set(rock.stones() if rock is not None else[])
     for y in range(max([self.rock_height, *(r.y for r in rock_positions)]), 0, -1):
@@ -88,7 +91,7 @@ gravity = Position(0, -1)
 
 i = 0
 result = 0
-while i < 2022:
+while i < 1000000000000:
   rock = Rock(Position(2, pit.rock_height + 3 + 1), *rock_models[rock_index])
   can_fall = True
   while can_fall:
@@ -100,8 +103,11 @@ while i < 2022:
       rock.position += gravity
   pit.settle_rock(rock)
   result = pit.rock_height
-
   rock_index = (rock_index + 1) % len(rock_models)
+  if rock_index == 0 and wind_index == 0:
+    print(f'i: {i}')
+    print(f'pit height: {pit.rock_height}')
+    print(f'Has lid? {pit.has_line(pit.rock_height)}')
   i += 1
 
 print(result)
