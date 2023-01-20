@@ -52,6 +52,36 @@ class Pit:
   def has_line(self, y: int):
     return all((Position(x, y) in self.space) for x in range(self.width))
 
+  def crop(self):
+    queue: List[Position] = [Position(0, self.rock_height + 1)]
+    visited: Set[Position] = set()
+    new_space: Set[Position] = set()
+    directions = [
+      Position(-1, 0),
+      Position(1, 0),
+      Position(0, -1),
+      Position(0, 1),
+    ]
+
+    while queue:
+      current = queue[0]
+      queue = queue[1:]
+      for direction in directions:
+        next = current + direction
+        if next.x < 0 or \
+          next.x >= self.width or \
+          next.y > self.rock_height + 1 or \
+          next.y <= 0 or \
+          next in visited:
+          continue
+        if next in self.space:
+          new_space.add(next)
+        else:
+          queue.append(next)
+      visited.add(current)
+
+    self.space = new_space
+
   def print(self, rock: Rock | None = None):
     rock_positions = set(rock.stones() if rock is not None else[])
     for y in range(max([self.rock_height, *(r.y for r in rock_positions)]), 0, -1):
@@ -91,7 +121,7 @@ gravity = Position(0, -1)
 
 i = 0
 result = 0
-while i < 1000000000000:
+while i < 2022:
   rock = Rock(Position(2, pit.rock_height + 3 + 1), *rock_models[rock_index])
   can_fall = True
   while can_fall:
@@ -109,5 +139,7 @@ while i < 1000000000000:
     print(f'pit height: {pit.rock_height}')
     print(f'Has lid? {pit.has_line(pit.rock_height)}')
   i += 1
+  if len(pit.space) > 1000:
+    pit.crop()
 
 print(result)
