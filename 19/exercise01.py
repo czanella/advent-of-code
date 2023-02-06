@@ -1,7 +1,7 @@
 import re
 from itertools import product
 from enum import Enum
-from typing import Dict, Tuple
+from typing import Dict, Tuple, Callable
 
 # Resources
 NUMBER = re.compile(r'\d+')
@@ -12,54 +12,48 @@ class Mineral(Enum):
   OBSIDIAN = 'OBSIDIAN'
   GEODE = 'GEODE'
 
-class MineralCount:
-  def __init__(
-    self,
-    ORE: int = 0,
-    CLAY: int = 0,
-    OBSIDIAN: int = 0,
-    GEODE: int = 0,
-  ):
-    self.ORE = ORE
-    self.CLAY = CLAY
-    self.OBSIDIAN = OBSIDIAN
-    self.GEODE = GEODE
+class ArithmeticDict(Dict[str, int]):
+  def combine(self, other: "ArithmeticDict", cb: Callable[[int, int], int]):
+    result = ArithmeticDict()
+    for key in {*self.keys()} | {*other.keys()}:
+      result[key] = cb(self[key], other[key])
+    return result
 
-  def __add__(self, other: "MineralCount"):
-    return MineralCount(
-      ORE = self.ORE + other.ORE,
-      CLAY = self.CLAY + other.CLAY,
-      OBSIDIAN = self.OBSIDIAN + other.OBSIDIAN,
-      GEODE = self.GEODE + other.GEODE,
-    )
+  def compare(self, other: "ArithmeticDict", cb: Callable[[int, int], bool]):
+    return all(cb(self[key], other[key]) for key in {*self.keys()} | {*other.keys()})
 
-  def __sub__(self, other: "MineralCount"):
-    return MineralCount(
-      ORE = self.ORE - other.ORE,
-      CLAY = self.CLAY - other.CLAY,
-      OBSIDIAN = self.OBSIDIAN - other.OBSIDIAN,
-      GEODE = self.GEODE - other.GEODE,
-    )
+  def __getitem__(self, __key: str):
+    return self.get(__key, 0)
 
-  def __iter__(self):
-    return iter([
-      self.ORE,
-      self.CLAY,
-      self.OBSIDIAN,
-      self.GEODE,
-    ])
+  def __add__(self, other: "ArithmeticDict"):
+    return self.combine(other, lambda a,b: a + b)
+
+  def __sub__(self, other: "ArithmeticDict"):
+    return self.combine(other, lambda a,b: a - b)
+
+  def __gt__(self, other: "ArithmeticDict"):
+    return self.compare(other, lambda a, b: a > b)
+
+  def __gte__(self, other: "ArithmeticDict"):
+    return self.compare(other, lambda a, b: a >= b)
+
+  def __lt__(self, other: "ArithmeticDict"):
+    return self.compare(other, lambda a, b: a < b)
+
+  def __lte__(self, other: "ArithmeticDict"):
+    return self.compare(other, lambda a, b: a <= b)
 
 
-def count_possible_robots(resources: MineralCount, robot_blueprint: MineralCount):
+def count_possible_robots(resources: ArithmeticDict, robot_blueprint: ArithmeticDict):
   return min(r // b for (r, b) in zip(resources, robot_blueprint))
 
 
 class State:
   def __init__(
     self,
-    blueprint: Dict[Mineral, MineralCount],
-    robot_count: MineralCount,
-    resources: MineralCount,
+    blueprint: Dict[Mineral, ArithmeticDict],
+    robot_count: ArithmeticDict,
+    resources: ArithmeticDict,
     remaining_time: int,
   ):
     self.blueprint = blueprint
@@ -69,7 +63,7 @@ class State:
 
   def branch(self):
     # 1: iterate through all possible robot count combinations
-    for new_robot_count in (MineralCount(
+    for new_robot_count in (ArithmeticDict(
       ORE = ore,
       CLAY = clay,
       OBSIDIAN = obsidian,
@@ -84,15 +78,15 @@ class State:
 
 
 # Solution
-def parse_blueprint(line: str) -> Tuple[int, Dict[Mineral, MineralCount]]:
+def parse_blueprint(line: str) -> Tuple[int, Dict[Mineral, ArithmeticDict]]:
   values = NUMBER.findall(line)
   return (
     values[0],
     {
-      Mineral.ORE: MineralCount(ORE = values[1]),
-      Mineral.CLAY: MineralCount(ORE = values[2]),
-      Mineral.OBSIDIAN: MineralCount(ORE = values[3], CLAY = values[4]),
-      Mineral.GEODE: MineralCount(ORE = values[5], OBSIDIAN = values[6]),
+      Mineral.ORE: ArithmeticDict(ORE = values[1]),
+      Mineral.CLAY: ArithmeticDict(ORE = values[2]),
+      Mineral.OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
+      Mineral.GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
     },
   )
 
