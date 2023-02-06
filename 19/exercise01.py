@@ -45,7 +45,7 @@ class ArithmeticDict(Dict[str, int]):
 
 
 def count_possible_robots(resources: ArithmeticDict, robot_blueprint: ArithmeticDict):
-  return min(r // b for (r, b) in zip(resources, robot_blueprint))
+  return min(resources[key] // robot_blueprint[key] for key in robot_blueprint.keys())
 
 
 class State:
