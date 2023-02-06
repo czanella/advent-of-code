@@ -34,13 +34,13 @@ class ArithmeticDict(Dict[str, int]):
   def __gt__(self, other: "ArithmeticDict"):
     return self.compare(other, lambda a, b: a > b)
 
-  def __gte__(self, other: "ArithmeticDict"):
+  def __ge__(self, other: "ArithmeticDict"):
     return self.compare(other, lambda a, b: a >= b)
 
   def __lt__(self, other: "ArithmeticDict"):
     return self.compare(other, lambda a, b: a < b)
 
-  def __lte__(self, other: "ArithmeticDict"):
+  def __le__(self, other: "ArithmeticDict"):
     return self.compare(other, lambda a, b: a <= b)
 
 
