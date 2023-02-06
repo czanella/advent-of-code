@@ -69,12 +69,12 @@ class State:
 
   def branch(self):
     # 1: iterate through all possible robot count combinations
-    for new_robot_count in ({
-      Mineral.ORE: ore,
-      Mineral.CLAY: clay,
-      Mineral.OBSIDIAN: obsidian,
-      Mineral.GEODE: geode,
-    } for (ore, clay, obsidian, geode) in product(
+    for new_robot_count in (MineralCount(
+      ORE = ore,
+      CLAY = clay,
+      OBSIDIAN = obsidian,
+      GEODE = geode,
+    ) for (ore, clay, obsidian, geode) in product(
       range(count_possible_robots(self.resources, self.blueprint[Mineral.ORE]) + 1),
       range(count_possible_robots(self.resources, self.blueprint[Mineral.CLAY]) + 1),
       range(count_possible_robots(self.resources, self.blueprint[Mineral.OBSIDIAN]) + 1),
