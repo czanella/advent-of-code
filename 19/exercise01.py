@@ -78,16 +78,17 @@ class State:
 
 
 # Solution
-def parse_blueprint(line: str) -> Tuple[int, Dict[Mineral, ArithmeticDict]]:
-  values = NUMBER.findall(line)
-  return (
-    values[0],
-    {
-      Mineral.ORE: ArithmeticDict(ORE = values[1]),
-      Mineral.CLAY: ArithmeticDict(ORE = values[2]),
-      Mineral.OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
-      Mineral.GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
-    },
-  )
+if __name__ == '__main__':
+  def parse_blueprint(line: str) -> Tuple[int, Dict[Mineral, ArithmeticDict]]:
+    values = NUMBER.findall(line)
+    return (
+      values[0],
+      {
+        Mineral.ORE: ArithmeticDict(ORE = values[1]),
+        Mineral.CLAY: ArithmeticDict(ORE = values[2]),
+        Mineral.OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
+        Mineral.GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
+      },
+    )
 
-blueprints = [parse_blueprint(line) for line in open(0)]
+  blueprints = [parse_blueprint(line) for line in open(0)]
