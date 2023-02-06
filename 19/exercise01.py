@@ -69,6 +69,7 @@ class State:
 
   def branch(self):
     results: List[State] = []
+    zero = ArithmeticDict()
 
     for new_robot_count in (ArithmeticDict(
       ORE = ore,
@@ -81,7 +82,23 @@ class State:
       range(count_possible_robots(self.resources, self.blueprint[OBSIDIAN]) + 1),
       range(count_possible_robots(self.resources, self.blueprint[GEODE]) + 1),
     )):
-      pass
+      new_resources = self.resources - (
+        new_robot_count[ORE] * self.blueprint[ORE] +
+        new_robot_count[CLAY] * self.blueprint[CLAY] +
+        new_robot_count[OBSIDIAN] * self.blueprint[OBSIDIAN] +
+        new_robot_count[GEODE] * self.blueprint[GEODE]
+      )
+      if new_resources >= zero:
+        results.append(
+          State(
+            blueprint= self.blueprint,
+            resources= new_resources + self.robot_count,
+            robot_count= self.robot_count + new_robot_count,
+            remaining_time= self.remaining_time - 1,
+          )
+        )
+
+    return results
 
 
 # Solution
