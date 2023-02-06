@@ -1,7 +1,7 @@
 import re
 from itertools import product
 from enum import Enum
-from typing import Dict, Tuple, Callable
+from typing import Dict, Tuple, Callable, List
 
 # Resources
 NUMBER = re.compile(r'\d+')
@@ -43,7 +43,14 @@ class ArithmeticDict(Dict[str, int]):
   def __le__(self, other: "ArithmeticDict"):
     return self.compare(other, lambda a, b: a <= b)
 
+  def __mul__(self, other: "ArithmeticDict | int"):
+    if isinstance(other, int):
+      return ArithmeticDict(**{k: v * other for (k, v) in self.items()})
+    return self.combine(other, lambda a,b: a * b)
 
+  def __rmul__(self, other: "ArithmeticDict | int"):
+    return self.__mul__(other)
+    
 def count_possible_robots(resources: ArithmeticDict, robot_blueprint: ArithmeticDict):
   return min(resources[key] // robot_blueprint[key] for key in robot_blueprint.keys())
 
@@ -62,7 +69,8 @@ class State:
     self.remaining_time = remaining_time
 
   def branch(self):
-    # 1: iterate through all possible robot count combinations
+    results: List[State] = []
+
     for new_robot_count in (ArithmeticDict(
       ORE = ore,
       CLAY = clay,
