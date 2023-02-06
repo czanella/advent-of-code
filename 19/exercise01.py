@@ -1,16 +1,14 @@
 import re
 from itertools import product
-from enum import Enum
 from typing import Dict, Tuple, Callable, List
 
 # Resources
 NUMBER = re.compile(r'\d+')
+ORE = 'ORE'
+CLAY = 'CLAY'
+OBSIDIAN = 'OBSIDIAN'
+GEODE = 'GEODE'
 
-class Mineral(Enum):
-  ORE = 'ORE'
-  CLAY = 'CLAY'
-  OBSIDIAN = 'OBSIDIAN'
-  GEODE = 'GEODE'
 
 class ArithmeticDict(Dict[str, int]):
   def combine(self, other: "ArithmeticDict", cb: Callable[[int, int], int]):
@@ -46,6 +44,7 @@ class ArithmeticDict(Dict[str, int]):
   def __mul__(self, other: "ArithmeticDict | int"):
     if isinstance(other, int):
       return ArithmeticDict(**{k: v * other for (k, v) in self.items()})
+
     return self.combine(other, lambda a,b: a * b)
 
   def __rmul__(self, other: "ArithmeticDict | int"):
@@ -58,7 +57,7 @@ def count_possible_robots(resources: ArithmeticDict, robot_blueprint: Arithmetic
 class State:
   def __init__(
     self,
-    blueprint: Dict[Mineral, ArithmeticDict],
+    blueprint: Dict[str, ArithmeticDict],
     robot_count: ArithmeticDict,
     resources: ArithmeticDict,
     remaining_time: int,
@@ -77,25 +76,25 @@ class State:
       OBSIDIAN = obsidian,
       GEODE = geode,
     ) for (ore, clay, obsidian, geode) in product(
-      range(count_possible_robots(self.resources, self.blueprint[Mineral.ORE]) + 1),
-      range(count_possible_robots(self.resources, self.blueprint[Mineral.CLAY]) + 1),
-      range(count_possible_robots(self.resources, self.blueprint[Mineral.OBSIDIAN]) + 1),
-      range(count_possible_robots(self.resources, self.blueprint[Mineral.GEODE]) + 1),
+      range(count_possible_robots(self.resources, self.blueprint[ORE]) + 1),
+      range(count_possible_robots(self.resources, self.blueprint[CLAY]) + 1),
+      range(count_possible_robots(self.resources, self.blueprint[OBSIDIAN]) + 1),
+      range(count_possible_robots(self.resources, self.blueprint[GEODE]) + 1),
     )):
       pass
 
 
 # Solution
 if __name__ == '__main__':
-  def parse_blueprint(line: str) -> Tuple[int, Dict[Mineral, ArithmeticDict]]:
+  def parse_blueprint(line: str) -> Tuple[int, Dict[str, ArithmeticDict]]:
     values = NUMBER.findall(line)
     return (
       values[0],
       {
-        Mineral.ORE: ArithmeticDict(ORE = values[1]),
-        Mineral.CLAY: ArithmeticDict(ORE = values[2]),
-        Mineral.OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
-        Mineral.GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
+        ORE: ArithmeticDict(ORE = values[1]),
+        CLAY: ArithmeticDict(ORE = values[2]),
+        OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
+        GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
       },
     )
 
