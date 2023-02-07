@@ -100,19 +100,45 @@ class State:
 
     return results
 
-
 # Solution
-if __name__ == '__main__':
-  def parse_blueprint(line: str) -> Tuple[int, Dict[str, ArithmeticDict]]:
-    values = NUMBER.findall(line)
-    return (
-      values[0],
-      {
-        ORE: ArithmeticDict(ORE = values[1]),
-        CLAY: ArithmeticDict(ORE = values[2]),
-        OBSIDIAN: ArithmeticDict(ORE = values[3], CLAY = values[4]),
-        GEODE: ArithmeticDict(ORE = values[5], OBSIDIAN = values[6]),
-      },
-    )
+def parse_blueprint(line: str) -> Tuple[int, Dict[str, ArithmeticDict]]:
+  values = list(map(int, NUMBER.findall(line)))
+  return (
+    values[0],
+    {
+      ORE: ArithmeticDict(ORE= values[1]),
+      CLAY: ArithmeticDict(ORE= values[2]),
+      OBSIDIAN: ArithmeticDict(ORE= values[3], CLAY= values[4]),
+      GEODE: ArithmeticDict(ORE= values[5], OBSIDIAN= values[6]),
+    },
+  )
 
+def solve_blueprint(blueprint: Dict[str, ArithmeticDict]):
+  best_geode: int = 0
+
+  states = [
+    State(
+      blueprint= blueprint,
+      remaining_time= 24,
+      resources=ArithmeticDict(),
+      robot_count= ArithmeticDict(ORE= 1),
+    ),
+  ]
+
+  while states:
+    state = states.pop()
+    print(f'Time: {state.remaining_time} - States: {len(states) + 1} - Best: {best_geode}')
+    new_states = state.branch()
+    ongoing_states = list(filter(lambda s: s.remaining_time > 0, new_states))
+    end_states = list(filter(lambda s: s.remaining_time <= 0, new_states))
+
+    if end_states:
+      best_geode = max(best_geode, *map(lambda s: s.resources[GEODE], end_states))
+
+    states += ongoing_states
+
+  return best_geode
+
+if __name__ == '__main__':
   blueprints = [parse_blueprint(line) for line in open(0)]
+  print(solve_blueprint(blueprints[0][1]))
