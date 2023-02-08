@@ -51,7 +51,9 @@ class ArithmeticDict(Dict[str, int]):
     return self.__mul__(other)
     
 def count_possible_robots(resources: ArithmeticDict, robot_blueprint: ArithmeticDict):
-  return min(resources[key] // robot_blueprint[key] for key in robot_blueprint.keys())
+  if resources <= ArithmeticDict():
+    return 0
+  return min(resources[key] // robot_blueprint[key] for key in robot_blueprint.keys() if resources[key] > 0)
 
 
 class State:
@@ -63,7 +65,7 @@ class State:
     remaining_time: int,
   ):
     self.blueprint = blueprint
-    self.robot_count = robot_count
+    self.robots = robot_count
     self.resources = resources
     self.remaining_time = remaining_time
 
@@ -71,7 +73,7 @@ class State:
     results: List[State] = []
     zero = ArithmeticDict()
 
-    for new_robot_count in (ArithmeticDict(
+    for new_robots in (ArithmeticDict(
       ORE = ore,
       CLAY = clay,
       OBSIDIAN = obsidian,
@@ -83,22 +85,25 @@ class State:
       range(count_possible_robots(self.resources, self.blueprint[GEODE]) + 1),
     )):
       new_resources = self.resources - (
-        new_robot_count[ORE] * self.blueprint[ORE] +
-        new_robot_count[CLAY] * self.blueprint[CLAY] +
-        new_robot_count[OBSIDIAN] * self.blueprint[OBSIDIAN] +
-        new_robot_count[GEODE] * self.blueprint[GEODE]
+        new_robots[ORE] * self.blueprint[ORE] +
+        new_robots[CLAY] * self.blueprint[CLAY] +
+        new_robots[OBSIDIAN] * self.blueprint[OBSIDIAN] +
+        new_robots[GEODE] * self.blueprint[GEODE]
       )
       if new_resources >= zero:
         results.append(
           State(
             blueprint= self.blueprint,
-            resources= new_resources + self.robot_count,
-            robot_count= self.robot_count + new_robot_count,
+            resources= new_resources + self.robots,
+            robot_count= self.robots + new_robots,
             remaining_time= self.remaining_time - 1,
           )
         )
 
     return results
+
+  def __str__(self):
+    return f'Robots: {self.robots} - Resources: {self.resources} - Time: {self.remaining_time}'
 
 # Solution
 def parse_blueprint(line: str) -> Tuple[int, Dict[str, ArithmeticDict]]:
@@ -127,15 +132,15 @@ def solve_blueprint(blueprint: Dict[str, ArithmeticDict]):
 
   while states:
     state = states.pop()
-    print(f'Time: {state.remaining_time} - States: {len(states) + 1} - Best: {best_geode}')
+    print(str(state))
     new_states = state.branch()
-    ongoing_states = list(filter(lambda s: s.remaining_time > 0, new_states))
+    next_states = list(filter(lambda s: s.remaining_time > 0, new_states))
     end_states = list(filter(lambda s: s.remaining_time <= 0, new_states))
 
     if end_states:
       best_geode = max(best_geode, *map(lambda s: s.resources[GEODE], end_states))
 
-    states += ongoing_states
+    states += next_states
 
   return best_geode
 
