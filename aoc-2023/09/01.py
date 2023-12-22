@@ -12,7 +12,8 @@ def extrapolate(numbers):
 
 
 def parse_list_of_ints(s):
-  return list(map(int, re.findall(r'\n+', s)))
+  result = list(map(int, re.findall(r'-?\d+', s.strip())))
+  return result
 
 print(
   sum(
