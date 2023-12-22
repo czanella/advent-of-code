@@ -33,22 +33,23 @@ def find_segment(number_map, n):
   return a
 
 
-def eval(segment, n):
+def eval_segment(segment, n):
   return n - segment[0] + segment[1]
+
+
+def eval_map(number_map, n):
+  return eval_segment(number_map[find_segment(number_map, n)], n)
 
 
 def slice_map(number_map, a, b=None):
   start_x = a[1]
   start_segment = find_segment(number_map, start_x)
-  end_x = None
   end_segment = None
   if b:
-    end_x = eval(a, b[0] - 1)
-    if end_x == start_x:
-      return
+    end_x = eval_segment(a, b[0] - 1)
     end_segment = find_segment(number_map, end_x)
 
-  yield (a[0], eval(number_map[start_segment], start_x))
+  yield (a[0], eval_segment(number_map[start_segment], start_x))
   for i in range(
     start_segment + 1,
     end_segment + 1 if end_segment is not None else len(number_map),
@@ -88,4 +89,11 @@ composed_map = number_maps[0]
 for number_map in number_maps[1:]:
   composed_map = compose_map(composed_map, number_map)
 
-print(composed_map)
+print(
+  min(
+    map(
+      lambda x:eval_map(composed_map, x),
+      seeds,
+    ),
+  ),
+)
