@@ -2,6 +2,24 @@ import re
 import sys
 from itertools import cycle
 
+
+def find_z(graph, directions, node):
+  steps = 0
+  for direction in cycle(directions):
+    if node[-1] == 'Z':
+      return steps
+    node = graph[node][direction]
+    steps += 1
+
+def lcd(a, b):
+  return a if b == 0 else lcd(b, a % b)
+
+def lcm(numbers):
+  result = numbers[0]
+  for number in numbers[1:]:
+    result = number * result / lcd(number, result)
+  return result
+
 input = list(sys.stdin)
 directions = input[0].strip()
 graph = {}
@@ -10,11 +28,5 @@ for line in input[2:]:
   graph[source] = { 'L': dest_1, 'R': dest_2 }
 
 nodes = list(filter(lambda n:n[-1] == 'A', graph.keys()))
-steps = 0
-for direction in cycle(directions):
-  nodes = list(map(lambda n:graph[n][direction], nodes))
-  steps += 1
-  if all(map(lambda n:n[-1] == 'Z', nodes)):
-    break
-
-print(steps)
+steps = list(map(lambda n:find_z(graph, directions, n), nodes))
+print(lcm(steps))
