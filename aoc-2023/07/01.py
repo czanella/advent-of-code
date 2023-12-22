@@ -1,18 +1,19 @@
 import sys
 
 STRENGTH = {
-  '2': 0,
-  '3': 1,
-  '4': 2,
-  '5': 3,
-  '6': 4,
-  '7': 5,
-  '8': 6,
-  '9': 7,
-  'J': 8,
-  'Q': 9,
-  'K': 10,
-  'A': 11,
+  '2': 2,
+  '3': 3,
+  '4': 4,
+  '5': 5,
+  '6': 6,
+  '7': 7,
+  '8': 8,
+  '9': 9,
+  'T': 10,
+  'J': 11,
+  'Q': 12,
+  'K': 13,
+  'A': 14,
 }
 
 def five_of_a_kind(h):
@@ -69,7 +70,19 @@ def hand_score(h):
   h = sorted(h)
   return max(map(lambda ht:ht(h), HAND_TYPES))
 
-for line in sys.stdin:
-  hand, score = line.split(' ')
-  print(hand)
-  print(hand_score(hand))
+def hand_rank(h):
+  return (hand_score(h), *map(lambda c:STRENGTH[c], h))
+
+print(
+  sum(
+    map(
+      lambda x: (x[0] + 1) * int(x[1][1]),
+      enumerate(
+        sorted(
+          map(lambda l:l.strip().split(' '), sys.stdin),
+          key=lambda l:hand_rank(l[0]),
+        ),
+      ),
+    )
+  ),
+)
