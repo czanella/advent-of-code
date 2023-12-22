@@ -1,5 +1,10 @@
 import re
 import sys
+from itertools import chain, pairwise
+
+
+def parse_list_of_ints(s):
+  return list(map(int, re.findall(r'\d+', s)))
 
 
 def build_map(inputs):
@@ -14,8 +19,51 @@ def build_map(inputs):
 
   return result
 
-def parse_list_of_ints(s):
-  return list(map(int, re.findall(r'\d+', s)))
+
+def find_segment(number_map, n):
+  a = 0
+  b = len(number_map)
+  while a + 1 < b:
+    m = (a + b) // 2
+    if number_map[m][0] <= n:
+      a = m
+    else:
+      b = m
+
+  return a
+
+
+def eval(segment, n):
+  return n - segment[0] + segment[1]
+
+
+def slice_map(number_map, a, b=None):
+  start_x = a[1]
+  start_segment = find_segment(number_map, start_x)
+  end_x = None
+  end_segment = None
+  if b:
+    end_x = eval(a, b[0] - 1)
+    if end_x == start_x:
+      return
+    end_segment = find_segment(number_map, end_x)
+
+  yield (a[0], eval(number_map[start_segment], start_x))
+  for i in range(
+    start_segment + 1,
+    end_segment + 1 if end_segment is not None else len(number_map),
+  ):
+    yield (number_map[i][0] - start_x + a[0], number_map[i][1])
+
+
+def compose_map(source_map, destination_map):
+  result = []
+
+  for a, b in pairwise(chain(source_map, [None])):
+    result += list(slice_map(destination_map, a, b))
+
+  return result
+
 
 input = list(sys.stdin)
 
@@ -36,5 +84,8 @@ for row in map(parse_list_of_ints, input[1:]):
 
 number_maps = list(map(build_map, number_maps))
 
-for number_map in number_maps:
-  print(number_map)
+composed_map = number_maps[0]
+for number_map in number_maps[1:]:
+  composed_map = compose_map(composed_map, number_map)
+
+print(composed_map)
