@@ -1,7 +1,8 @@
 import re
 import sys
-from itertools import zip
-from math import sqrt
+from functools import reduce
+from itertools import zip_longest
+from math import ceil, floor, sqrt
 
 
 def parse_list_of_ints(s):
@@ -14,12 +15,20 @@ def baskara(a, b, c):
 
 
 def run_race(time, distance):
-  return baskara(-1, time, -distance)
+  a, b = baskara(-1, time, -distance)
+  return ceil(b - 1) - floor(a + 1) + 1
 
 
 input = list(sys.stdin)
 times = parse_list_of_ints(input[0])
 distances = parse_list_of_ints(input[1])
 
-for time, distance in zip(times, distances):
-  print(run_race(time, distance))
+print(
+  reduce(
+    lambda x, y: x * y,
+    map(
+      lambda x:run_race(*x),
+      zip_longest(times, distances),
+    ),
+  ),
+)
