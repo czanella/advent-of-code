@@ -1,0 +1,68 @@
+import sys
+from itertools import zip_longest
+
+
+class Vector(list):
+  def __add__(self, value):
+    if value.__class__ != Vector and value.__class__ != list:
+      raise NotImplementedError
+
+    if len(self) != len(value):
+      raise ValueError('Can\'t add Vectors with different lengths')
+
+    return Vector(
+      pipe_map(
+        lambda x:x[0] + x[1],
+        zip_longest(self, value),
+      )
+    )
+
+  def __radd__(self, value):
+    return self.__add__(value)
+
+  def __mul__(self, value):
+    if value.__class__ != int and value.__class__ != float:
+      raise NotImplementedError
+
+    return Vector(
+      pipe_map(
+        lambda x:x * value,
+        self,
+      )
+    )
+
+  def __rmul__(self, value):
+    return self.__mul__(value)
+
+UP = Vector([0, -1])
+DOWN = Vector([0, 1])
+LEFT = Vector([-1, 0])
+RIGHT = Vector([1, 0])
+
+PIPES = {
+  '|': { UP, DOWN },
+  '-': { LEFT, RIGHT },
+  'L': { UP, RIGHT },
+  'J': { UP, LEFT },
+  '7': { DOWN, LEFT },
+  'F': { DOWN, RIGHT },
+  '.': set(),
+}
+
+def get_pipe(pipe_map, pos):
+  if pos[1] < 0 or \
+    pos[1] >= len(pipe_map) or \
+    pos[0] < 0 or \
+    pos[0] >= len(pipe_map[0]):
+    return '.'
+
+  return pipe_map[pos[1]][pos[0]]
+
+pipe_map = list(map(lambda l:l.strip(), sys.stdin))
+s_y, row_with_S = next(filter(lambda r:r[1].find('S') >= 0, enumerate(pipe_map)))
+s_x = row_with_S.find('S')
+start_pos = Vector([s_x, s_y])
+
+for direction in [UP, RIGHT, DOWN, LEFT]:
+  pos = start_pos + direction
+  pipe = get_pipe(pipe_map, pos)
