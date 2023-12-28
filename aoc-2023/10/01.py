@@ -11,7 +11,7 @@ class Vector(list):
       raise ValueError('Can\'t add Vectors with different lengths')
 
     return Vector(
-      pipe_map(
+      map(
         lambda x:x[0] + x[1],
         zip_longest(self, value),
       )
@@ -25,7 +25,7 @@ class Vector(list):
       raise NotImplementedError
 
     return Vector(
-      pipe_map(
+      map(
         lambda x:x * value,
         self,
       )
@@ -33,6 +33,12 @@ class Vector(list):
 
   def __rmul__(self, value):
     return self.__mul__(value)
+
+  def __neg__(self):
+    return self.__mul__(-1)
+
+  def __hash__(self):
+    return hash('|'.join(map(str, self)))
 
 UP = Vector([0, -1])
 DOWN = Vector([0, 1])
@@ -82,7 +88,7 @@ for direction in [UP, DOWN, LEFT, RIGHT]:
     visited.add(pos)
 
   if pipe == 'S':
-    print(len(visited))
+    print(len(visited) / 2)
     sys.exit(0)
 
 print('Huh, couldn\'t find any loops...')
