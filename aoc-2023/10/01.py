@@ -47,6 +47,7 @@ PIPES = {
   '7': { DOWN, LEFT },
   'F': { DOWN, RIGHT },
   '.': set(),
+  'S': { UP, DOWN, LEFT, RIGHT },
 }
 
 def get_pipe(pipe_map, pos):
@@ -61,8 +62,27 @@ def get_pipe(pipe_map, pos):
 pipe_map = list(map(lambda l:l.strip(), sys.stdin))
 s_y, row_with_S = next(filter(lambda r:r[1].find('S') >= 0, enumerate(pipe_map)))
 s_x = row_with_S.find('S')
-start_pos = Vector([s_x, s_y])
+initial_pos = Vector([s_x, s_y])
 
-for direction in [UP, RIGHT, DOWN, LEFT]:
-  pos = start_pos + direction
+for direction in [UP, DOWN, LEFT, RIGHT]:
+  pos = initial_pos + direction
   pipe = get_pipe(pipe_map, pos)
+  if -direction not in PIPES[pipe]:
+    continue
+  visited = {pos}
+  while pipe != '.' and pipe != 'S':
+    next_direction = (PIPES[pipe] - {-direction}).pop()
+    next_pos = pos + next_direction
+    next_pipe = get_pipe(pipe_map, next_pos)
+    if -direction not in PIPES[pipe]:
+      next_pipe = '.'
+    pipe = next_pipe
+    pos = next_pos
+    direction = next_direction
+    visited.add(pos)
+
+  if pipe == 'S':
+    print(len(visited))
+    sys.exit(0)
+
+print('Huh, couldn\'t find any loops...')
