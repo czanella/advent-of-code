@@ -70,7 +70,8 @@ def find_loop(pipe_map):
   s_x = row_with_S.find('S')
   initial_pos = Vector([s_x, s_y])
 
-  for direction in [UP, DOWN, LEFT, RIGHT]:
+  for initial_direction in [UP, DOWN, LEFT, RIGHT]:
+    direction = initial_direction
     pos = initial_pos + direction
     pipe = get_pipe(pipe_map, pos)
     if -direction not in PIPES[pipe]:
@@ -88,14 +89,40 @@ def find_loop(pipe_map):
       visited.add(pos)
 
     if pipe == 'S':
-      return visited
+      s_pipe_directions = { initial_direction, -next_direction }
+      s_pipe = next(filter(lambda k: PIPES[k] == s_pipe_directions, PIPES.keys()))
+      # pipe_map[s_y] = pipe_map[s_y].replace('S', s_pipe)
+      return (visited, s_pipe)
 
-  return None
+  return (None, None)
+
+def flood_fill(pipe_map, loop):
+  flood_area = set()
+  queue = [Vector([0,0])]
+  while len(queue) > 0:
+    pos = queue[0]
+    queue = queue[1:]
+    if pos in flood_area:
+      continue
+    flood_area.add(pos)
+    for direction in [UP, DOWN, LEFT, RIGHT]:
+      next_pos = pos + direction
+      if next_pos[0] >= 0 and \
+        next_pos[0] < len(pipe_map) and \
+        next_pos[1] >= 0 and \
+        next_pos[1] < len(pipe_map[0]) and \
+        next_pos not in loop and \
+        next_pos not in flood_area:
+          queue.append(next_pos)
+
+  return flood_area
 
 pipe_map = list(map(lambda l:l.strip(), sys.stdin))
-loop = find_loop(pipe_map)
-for i, row in enumerate(pipe_map):
-  for j, _ in enumerate(row):
-    p = Vector([i, j])
-    print('#' if p in loop else '.', end='')
+loop, s_pipe = find_loop(pipe_map)
+
+for i, pipe_row in enumerate(pipe_map):
+  for j, pipe in enumerate(pipe_row):
+    pos = Vector([j, i])
+    print(pipe if pos in loop else '.', end='')
   print()
+print(s_pipe)
