@@ -96,27 +96,6 @@ def find_loop(pipe_map):
 
   return (None, None)
 
-def flood_fill(pipe_map, loop):
-  flood_area = set()
-  queue = [Vector([0,0])]
-  while len(queue) > 0:
-    pos = queue[0]
-    queue = queue[1:]
-    if pos in flood_area:
-      continue
-    flood_area.add(pos)
-    for direction in [UP, DOWN, LEFT, RIGHT]:
-      next_pos = pos + direction
-      if next_pos[0] >= 0 and \
-        next_pos[0] < len(pipe_map) and \
-        next_pos[1] >= 0 and \
-        next_pos[1] < len(pipe_map[0]) and \
-        next_pos not in loop and \
-        next_pos not in flood_area:
-          queue.append(next_pos)
-
-  return flood_area
-
 pipe_map = list(map(lambda l:l.strip(), sys.stdin))
 loop, s_pipe = find_loop(pipe_map)
 
