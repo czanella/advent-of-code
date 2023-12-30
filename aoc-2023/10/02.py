@@ -44,6 +44,7 @@ UP = Vector([0, -1])
 DOWN = Vector([0, 1])
 LEFT = Vector([-1, 0])
 RIGHT = Vector([1, 0])
+DOWN_RIGHT = DOWN + RIGHT
 
 PIPES = {
   '|': { UP, DOWN },
@@ -91,17 +92,21 @@ def find_loop(pipe_map):
     if pipe == 'S':
       s_pipe_directions = { initial_direction, -next_direction }
       s_pipe = next(filter(lambda k: PIPES[k] == s_pipe_directions, PIPES.keys()))
-      # pipe_map[s_y] = pipe_map[s_y].replace('S', s_pipe)
+      pipe_map[s_y] = pipe_map[s_y].replace('S', s_pipe)
       return (visited, s_pipe)
 
   return (None, None)
 
 pipe_map = list(map(lambda l:l.strip(), sys.stdin))
-loop, s_pipe = find_loop(pipe_map)
+loop, _ = find_loop(pipe_map)
 
+pipe_image = set()
 for i, pipe_row in enumerate(pipe_map):
   for j, pipe in enumerate(pipe_row):
     pos = Vector([j, i])
-    print(pipe if pos in loop else '.', end='')
-  print()
-print(s_pipe)
+    if pos in loop:
+      center = 3 * pos + DOWN_RIGHT
+      pipe_image.add(center)
+      for direction in PIPES[pipe]:
+        pipe_image.add(center + direction)
+
