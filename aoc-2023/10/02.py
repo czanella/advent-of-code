@@ -34,11 +34,33 @@ class Vector(list):
   def __rmul__(self, value):
     return self.__mul__(value)
 
+  def __truediv__(self, value):
+    if value.__class__ != int and value.__class__ != float:
+      raise NotImplementedError
+
+    return Vector(
+      map(
+        lambda x:x / value,
+        self,
+      )
+    )
+
+  def __floordiv__(self, value):
+    if value.__class__ != int and value.__class__ != float:
+      raise NotImplementedError
+
+    return Vector(
+      map(
+        lambda x:x // value,
+        self,
+      )
+    )
+
   def __neg__(self):
     return self.__mul__(-1)
 
   def __hash__(self):
-    return hash('|'.join(map(str, self)))
+    return hash(tuple(self))
 
 UP = Vector([0, -1])
 DOWN = Vector([0, 1])
@@ -97,8 +119,32 @@ def find_loop(pipe_map):
 
   return (None, None)
 
+def flood_fill(pipe_image, width, height):
+  painted_pipe = set()
+  visited = set()
+  queue = [Vector(0, 0)]
+  while len(queue) > 0:
+    pos, queue = queue[0], queue[1:]
+    if pos in visited or pos in pipe_image:
+      continue
+    visited.add(pos)
+    painted_pipe.add(pos // 3)
+    for direction in [UP, DOWN, LEFT, RIGHT]:
+      next_pos = pos + direction
+      if next_pos[0] >= 0 and \
+        next_pos[0] < width and \
+        next_pos[1] >= 0 and \
+        next_pos[1] < height and \
+        next_pos not in visited and \
+        next_pos not in pipe_image:
+        queue.append(next_pos)
+
+  return painted_pipe
+
 pipe_map = list(map(lambda l:l.strip(), sys.stdin))
 loop, _ = find_loop(pipe_map)
+width = len(pipe_map[0])
+height = len(pipe_map)
 
 pipe_image = set()
 for i, pipe_row in enumerate(pipe_map):
@@ -110,3 +156,5 @@ for i, pipe_row in enumerate(pipe_map):
       for direction in PIPES[pipe]:
         pipe_image.add(center + direction)
 
+painted_pipe = flood_fill(pipe_image, width, height)
+print(width * height - len(painted_pipe))
