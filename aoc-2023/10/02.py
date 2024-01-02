@@ -122,7 +122,7 @@ def find_loop(pipe_map):
 def flood_fill(pipe_image, width, height):
   painted_pipe = set()
   visited = set()
-  queue = [Vector(0, 0)]
+  queue = [Vector([0, 0])]
   while len(queue) > 0:
     pos, queue = queue[0], queue[1:]
     if pos in visited or pos in pipe_image:
@@ -156,5 +156,5 @@ for i, pipe_row in enumerate(pipe_map):
       for direction in PIPES[pipe]:
         pipe_image.add(center + direction)
 
-painted_pipe = flood_fill(pipe_image, width, height)
+painted_pipe = flood_fill(pipe_image, 3 * width, 3 * height)
 print(width * height - len(painted_pipe))
