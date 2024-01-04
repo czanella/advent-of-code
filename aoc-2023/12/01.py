@@ -17,7 +17,7 @@ def arrangements(groups, size):
     i = len(pos) - 1
     pos[i] += 1
     i -= 1
-    while pos[-1] + groups[-1] >= size and i >= 0:
+    while pos[-1] + groups[-1] > size and i >= 0:
       pos[i] += 1
       for j in range(i + 1, len(groups)):
         pos[j] = pos[j - 1] + groups[j - 1] + 1
@@ -37,6 +37,14 @@ def arrangement_to_spring(groups, positions, size):
     yield '.'
 
 
+def match_springs(spring, target):
+  for s, t in zip(spring, target):
+    if s != t and s != '?':
+      return False
+  
+  return True
+
+
 input = map(
   lambda r:r.strip().split(' '),
   sys.stdin,
@@ -49,5 +57,13 @@ input = list(
   ),
 )
 
+result = 0
 for springs, groups in input:
-  print(groups, next(arrangements(groups, len(springs))))
+  for positions in arrangements(groups, len(springs)):
+    if match_springs(
+      springs,
+      arrangement_to_spring(groups, positions, len(springs)),
+    ):
+      result += 1
+
+print(result)
