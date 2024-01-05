@@ -11,4 +11,58 @@ def parse_input_row(r):
 
   return (springs, groups)
 
+def get_initial_positions(groups):
+  result = []
+  for i in range(len(groups)):
+    result.append(0 if i == 0 else result[i - 1] + groups[i - 1] + 1)
+
+  return tuple(result)
+
+def can_be_placed(springs, group, pos):
+  return all(
+    map(
+      lambda c:c == '#' or c == '?',
+      springs[pos:pos + group],
+    ),
+  )
+
+def get_possible_positions(springs, groups):
+  spaces = len(springs) - sum(groups) - len(groups) + 1
+  initial_positions = get_initial_positions(groups)
+  result = []
+  for group, initial_position in zip(groups, initial_positions):
+    group_results = []
+    for pos in range(initial_position, initial_position + spaces + 1):
+      if can_be_placed(springs, group, pos):
+        group_results.append(pos)
+    result.append(group_results)
+  return result
+
+def solve_spring(springs, groups):
+  possible_positions = get_possible_positions(springs, groups)
+  cache = {}
+
+  def solve(spring_position, group_position):
+    if spring_position >= len(springs) or group_position >= len(groups):
+      return 1
+
+    key = (spring_position, group_position)
+    if key in cache:
+      return cache[key]
+
+    result = 0
+    for pos in filter(
+      lambda p: p >= spring_position,
+      possible_positions[group_position],
+    ):
+      result += solve(pos + groups[group_position] + 1, group_position + 1)
+
+    cache[key] = result
+    return result
+
+  return solve(0, 0)
+
 input = list(map(parse_input_row, sys.stdin))
+for springs, groups in input:
+  print(solve_spring(springs, groups))
+
