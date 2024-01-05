@@ -1,6 +1,6 @@
 import sys
 
-UNFOLD = 1
+UNFOLD = 5
 
 def parse_input_row(r):
   springs, groups = r.strip().split(' ')
@@ -27,7 +27,8 @@ def can_be_placed(springs, group, pos):
   ):
     return False
   end = group + pos
-  return end >= len(springs) or springs[end] != '#'
+  return (end >= len(springs) or springs[end] != '#') and \
+    (pos == 0 or springs[pos - 1] != '#')
 
 def get_possible_positions(springs, groups):
   spaces = len(springs) - sum(groups) - len(groups) + 1
