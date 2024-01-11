@@ -51,21 +51,22 @@ def solve_spring(springs, groups):
   cache = {}
 
   def solve(spring_position, group_position):
-    if group_position >= len(groups):
-      return 1 if all(map(lambda c:c != '#', springs[spring_position:])) else 0
-
     key = (spring_position, group_position)
     if key in cache:
       return cache[key]
 
     result = 0
-    for pos in filter(
-      lambda p: p >= spring_position,
-      possible_positions[group_position],
-    ):
-      result += solve(pos + groups[group_position] + 1, group_position + 1)
-      if springs[pos] == '#':
-        break
+
+    if group_position >= len(groups):
+      result = 1 if all(map(lambda c:c != '#', springs[spring_position:])) else 0
+    else:
+      for pos in filter(
+        lambda p: p >= spring_position,
+        possible_positions[group_position],
+      ):
+        if any(map(lambda c:c == '#', springs[spring_position:pos])):
+          break
+        result += solve(pos + groups[group_position] + 1, group_position + 1)
 
     cache[key] = result
     return result
@@ -74,5 +75,4 @@ def solve_spring(springs, groups):
 
 
 input = list(map(parse_input_row, sys.stdin))
-for springs, groups in input:
-  print(solve_spring(springs, groups))
+print(sum(solve_spring(springs, groups) for springs, groups in input))
