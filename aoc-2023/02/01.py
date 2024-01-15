@@ -1,4 +1,5 @@
 import re
+import sys
 
 GAME = re.compile(r'Game (\d+)')
 COLORS = (
@@ -41,7 +42,7 @@ print(
   sum(
     map(
       parse_row,
-      open('./input.txt'),
+      sys.stdin,
     )
   )
 )
