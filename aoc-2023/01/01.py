@@ -1,4 +1,5 @@
 import re
+import sys
 
 numbers = re.compile('\d')
 
@@ -8,7 +9,7 @@ print(
       lambda l:int(l[0] + l[-1]),
       map(
         lambda l:numbers.findall(l),
-        open('./input.txt'),
+        sys.stdin,
       )
     )
   )
