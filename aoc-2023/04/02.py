@@ -1,4 +1,5 @@
 import re
+import sys
 
 
 def parse_int_list(n):
@@ -12,7 +13,7 @@ def parse_card(card):
 
   return len(winning & numbers)
 
-cards = list(open('./sample.txt'))
+cards = list(sys.stdin)
 
 card_count = [1] * len(cards)
 

@@ -1,4 +1,5 @@
 import re
+import sys
 
 
 def parse_int_list(n):
@@ -18,7 +19,7 @@ print(
   sum(
     map(
       parse_card,
-      open('./input.txt'),
+      sys.stdin,
     ),
   ),
 )
