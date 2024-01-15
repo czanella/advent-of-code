@@ -1,3 +1,6 @@
+import sys
+
+
 def is_number(x):
   return x >= '0' and x <= '9'
 
@@ -22,7 +25,7 @@ def has_neighbor_symbol(engine, i, j):
 engine = list(
   map(
     lambda r:r[:-1],
-    open('./input.txt'),
+    sys.stdin,
   )
 )
 

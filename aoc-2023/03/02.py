@@ -1,3 +1,4 @@
+import sys
 from collections import defaultdict
 
 
@@ -23,7 +24,7 @@ def neighbor_gears(engine, i, j):
 engine = list(
   map(
     lambda r:r[:-1],
-    open('./input.txt'),
+    sys.stdin,
   )
 )
 
