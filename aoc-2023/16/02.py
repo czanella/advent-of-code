@@ -64,4 +64,18 @@ def compute_energy(mirrors, initial_pos, initial_direction):
 
   return len(energized)
 
-print(compute_energy(mirrors, (0, 0), RIGHT))
+rays = [
+  *[((0, x), DOWN) for x in range(len(mirrors[0]))],
+  *[((len(mirrors) - 1, x), UP) for x in range(len(mirrors[0]))],
+  *[((x, 0), RIGHT) for x in range(len(mirrors))],
+  *[((len(mirrors[0]) - 1, x), RIGHT) for x in range(len(mirrors))],
+]
+
+print(
+  max(
+    map(
+      lambda ray: compute_energy(mirrors, *ray),
+      rays,
+    ),
+  ),
+)
