@@ -1,4 +1,5 @@
 import sys
+from collections import defaultdict
 
 RIGHT = (0, 1)
 UP = (-1, 0)
@@ -40,24 +41,24 @@ mirrors = list(
 )
 
 rays = [((0, 0), RIGHT)]
-energized = set()
+energized = defaultdict(set)
 
 while len(rays) > 0:
   next_rays = []
   for pos, direction in rays:
-    energized.add(pos)
+    energized[pos].add(direction)
     space = mirrors[pos[0]][pos[1]]
     for new_direction in reflections[(direction, space)]:
       new_pos = (
         pos[0] + new_direction[0],
         pos[1] + new_direction[1],
       )
-      if new_pos[0] < 0 or \
-        new_pos[0] >= len(mirrors) or \
-        new_pos[1] < 0 or \
-        new_pos[1] >= len(mirrors[0]):
-        continue
-      next_rays.append((new_pos, new_direction))
+      if new_pos[0] >= 0 and \
+        new_pos[0] < len(mirrors) and \
+        new_pos[1] >= 0 and \
+        new_pos[1] < len(mirrors[0]) and \
+        new_direction not in energized[new_pos]:
+        next_rays.append((new_pos, new_direction))
   rays = next_rays
 
 print(len(energized))
