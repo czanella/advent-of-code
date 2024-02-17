@@ -22,8 +22,9 @@ class Node:
     return self.id
 
 class Path:
-  def __init__(self, node, distance):
+  def __init__(self, node, distance, previous=None):
     self.node = node
+    self.previous = previous
     self.distance = distance
 
   @same_class
@@ -86,7 +87,7 @@ def build_graph(input):
         vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
 
       cost = 0
-      for k in range(i - 1, max(i - STEPS - 1, -1)):
+      for k in range(i - 1, max(i - STEPS - 1, -1), -1):
         cost += input[k][j]
         vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
 
@@ -101,24 +102,24 @@ def build_graph(input):
 def shortest_path(initial_nodes):
   paths = list(map(lambda node:Path(node, 0), initial_nodes))
   visited = set()
-  results = []
 
   while len(paths) > 0:
     candidate = heappop(paths)
-    if candidate.node in visited:
-      continue
-
     if candidate.node.is_final:
-      results.append(candidate.distance)
+      return candidate
+
+    if candidate.node in visited:
       continue
 
     visited.add(candidate.node)
     for neighbor, distance in candidate.node.neighbors.items():
       if neighbor not in visited:
-        heappush(paths, Path(neighbor, distance + candidate.distance))
+        heappush(
+          paths,
+          Path(neighbor, distance + candidate.distance, candidate),
+        )
 
-  print(results)
-  return min(results)
+  return None
 
 input = list(
   map(
@@ -128,4 +129,5 @@ input = list(
 )
 
 initial_nodes = build_graph(input)
-print(shortest_path(initial_nodes))
+result = shortest_path(initial_nodes)
+print(result.distance)
