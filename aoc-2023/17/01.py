@@ -1,7 +1,8 @@
 import sys
 from heapq import heappop, heappush
 
-STEPS = 3
+MIN_STEPS = 1
+MAX_STEPS = 3
 
 
 def same_class(f):
@@ -72,24 +73,28 @@ def build_graph(input):
   for i in range(len(input)):
     for j in range(len(input[i])):
       cost = 0
-      for k in range(j + 1, min(j + STEPS + 1, len(input[i]))):
+      for k in range(j + 1, min(j + MAX_STEPS + 1, len(input[i]))):
         cost += input[i][k]
-        horizontal_nodes[i][j].neighbors[vertical_nodes[i][k]] = cost
+        if k - j >= MIN_STEPS:
+          horizontal_nodes[i][j].neighbors[vertical_nodes[i][k]] = cost
 
       cost = 0
-      for k in range(j - 1, max(j - STEPS - 1, -1), -1):
+      for k in range(j - 1, max(j - MAX_STEPS - 1, -1), -1):
         cost += input[i][k]
-        horizontal_nodes[i][j].neighbors[vertical_nodes[i][k]] = cost
+        if j - k >= MIN_STEPS:
+          horizontal_nodes[i][j].neighbors[vertical_nodes[i][k]] = cost
 
       cost = 0
-      for k in range(i + 1, min(i + STEPS + 1, len(input))):
+      for k in range(i + 1, min(i + MAX_STEPS + 1, len(input))):
         cost += input[k][j]
-        vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
+        if k - i >= MIN_STEPS:
+          vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
 
       cost = 0
-      for k in range(i - 1, max(i - STEPS - 1, -1), -1):
+      for k in range(i - 1, max(i - MAX_STEPS - 1, -1), -1):
         cost += input[k][j]
-        vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
+        if i - k >= MIN_STEPS:
+          vertical_nodes[i][j].neighbors[horizontal_nodes[k][j]] = cost
 
   horizontal_nodes[-1][-1].is_final = True
   vertical_nodes[-1][-1].is_final = True
