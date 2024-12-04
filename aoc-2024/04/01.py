@@ -1,5 +1,3 @@
-import re
-
 DIRECTIONS = (
   (1,0),
   (1,1),
@@ -23,8 +21,8 @@ def check_xmas(grid, i, j, direction, word):
 count = 0
 word = 'XMAS'
 grid = [list(row.strip()) for row in open('./input.txt')]
-for i, row in enumerate(grid):
-  for j, letter in enumerate(row):
+for i in range(len(grid)):
+  for j in range(len(grid[i])):
     for direction in DIRECTIONS:
       if check_xmas(grid, i, j, direction, word):
         count += 1
