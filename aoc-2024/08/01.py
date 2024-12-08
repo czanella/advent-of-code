@@ -2,7 +2,7 @@ from collections import defaultdict
 from itertools import permutations
 
 class Vector(tuple):
-  def __sum__(self, other):
+  def __add__(self, other):
     return Vector(map(sum, zip(self, other)))
 
   def __sub__(self, other):
