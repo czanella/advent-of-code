@@ -2,7 +2,7 @@ import re
 
 class Program():
   def __init__(self, commands, A=0, B=0, C=0):
-    self.commands = list(commands)
+    self.commands = commands
     self.A = A
     self.B = B
     self.C = C
@@ -17,8 +17,9 @@ class Program():
       return self.C
     else:
       return self.commands[self.p + 1]
-
-  def run(self):
+  
+  def run(self, A):
+    self.A = A
     self.p = 0
     while self.p < len(self.commands):
       if self.commands[self.p] == 0:
@@ -50,7 +51,8 @@ class Program():
       else:
         raise ValueError(f'Unknown command on position {self.p}')
 
-
+  def find_solution(self, partial_result=0, suffix_size=0):
+    pass
 
 input = open('./input.txt')
 
@@ -62,5 +64,6 @@ commands = [int(x) for x in re.findall(r'\d+', input.readline())]
 input.close()
 
 program = Program(commands, A, B, C)
-
-print(','.join(str(x) for x in program.run()))
+result = program.find_solution()
+print(result)
+print([*program.run(result)])
