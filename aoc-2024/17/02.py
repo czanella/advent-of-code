@@ -1,5 +1,8 @@
 import re
 
+def base_8(bits, size):
+  return sum(a * 8 ** b for (a, b) in zip(bits, range(size - 1, -1, -1)))
+
 class Program():
   def __init__(self, commands, A=0, B=0, C=0):
     self.commands = commands
@@ -51,8 +54,29 @@ class Program():
       else:
         raise ValueError(f'Unknown command on position {self.p}')
 
-  def find_solution(self, partial_result=0, suffix_size=0):
-    pass
+  def find_solution(self):
+    result_bits = len(self.commands) * [0]
+    i = 0
+    while i >= 0 and i < len(result_bits):
+      result = base_8(result_bits, i + 1)
+      # print(
+      #   i,
+      #   result_bits,
+      #   result,
+      #   list(self.run(result)),
+      #   self.commands[-(i + 1):],
+      # )
+      if list(self.run(result)) == self.commands[-(i + 1):]:
+        i += 1
+      else:
+        result_bits[i] += 1
+        if result_bits[i] >= 8:
+          result_bits[i] = 0
+          i -= 1
+          result_bits[i] += 1
+    if i < 0:
+      return None
+    return base_8(result_bits, i)
 
 input = open('./input.txt')
 
@@ -66,4 +90,8 @@ input.close()
 program = Program(commands, A, B, C)
 result = program.find_solution()
 print(result)
-print([*program.run(result)])
+if result == None:
+  print('Sorry, couldn\'t find the result')
+else:
+  print([*program.run(result)])
+
