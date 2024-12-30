@@ -32,6 +32,23 @@ def neighbors(pos, walls, size):
       continue
     yield neighbor
 
+def shortest_path(walls, size):
+  pos = Vector((0, 0))
+  finish = Vector((size - 1, size - 1))
+  queue = [(pos, 0)]
+  visited = set()
+  while queue:
+    current, dist_to_current = queue.pop(0)
+    if current in visited:
+      continue
+    if current == finish:
+      return dist_to_current
+    visited.add(current)
+    for neighbor in neighbors(current, walls, size):
+      queue.append((neighbor, dist_to_current + 1))
+
+  return None
+
 GRID_SIZE = 71
 
 walls = {
@@ -40,21 +57,7 @@ walls = {
   in islice(open('./input.txt'), 1024)
 }
 
-pos = Vector((0, 0))
-finish = Vector((GRID_SIZE - 1, GRID_SIZE - 1))
-queue = [(pos, 0)]
-visited = set()
-result = None
-while queue:
-  current, dist_to_current = queue.pop(0)
-  if current in visited:
-    continue
-  if current == finish:
-    result = dist_to_current
-    break
-  visited.add(current)
-  for neighbor in neighbors(current, walls, GRID_SIZE):
-    queue.append((neighbor, dist_to_current + 1))
+result = shortest_path(walls, GRID_SIZE)
 
 if result:
   print('DONE!', result)
