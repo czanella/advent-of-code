@@ -1,0 +1,62 @@
+from itertools import islice
+
+class Vector(tuple):
+  def __add__(self, other):
+    if not isinstance(other, Vector):
+      raise ValueError('Can only add Vector to another Vector')
+    return Vector(a + b for (a, b) in zip(self, other))
+
+def print_grid(walls, size):
+  grid = [['.'] * size for _ in range(size)]
+  for x, y in walls:
+    grid[y][x] = '#'
+  return '\n'.join(''.join(row) for row in grid)
+
+UP = Vector((0, -1))
+RIGHT = Vector((1, 0))
+DOWN = Vector((0, 1))
+LEFT = Vector((-1, 0))
+DIRECTIONS = [
+  UP,
+  RIGHT,
+  DOWN,
+  LEFT,
+]
+
+def neighbors(pos, walls, size):
+  for direction in DIRECTIONS:
+    neighbor = pos + direction
+    if neighbor in walls:
+      continue
+    if neighbor[0] < 0 or neighbor[0] >= size or neighbor[1] < 0 or neighbor[1] >= size:
+      continue
+    yield neighbor
+
+GRID_SIZE = 71
+
+walls = {
+  tuple(map(int, row.strip().split(',')))
+  for row
+  in islice(open('./input.txt'), 1024)
+}
+
+pos = Vector((0, 0))
+finish = Vector((GRID_SIZE - 1, GRID_SIZE - 1))
+queue = [(pos, 0)]
+visited = set()
+result = None
+while queue:
+  current, dist_to_current = queue.pop(0)
+  if current in visited:
+    continue
+  if current == finish:
+    result = dist_to_current
+    break
+  visited.add(current)
+  for neighbor in neighbors(current, walls, GRID_SIZE):
+    queue.append((neighbor, dist_to_current + 1))
+
+if result:
+  print('DONE!', result)
+else:
+  print('Couldn\'t find the exit')
