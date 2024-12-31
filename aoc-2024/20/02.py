@@ -4,14 +4,6 @@ class Vector(tuple):
       raise ValueError('Can only add Vector to other Vectors')
     return Vector(a + b for (a, b) in zip(self, other))
 
-  def __mul__(self, other):
-    if not isinstance(other, int):
-      raise ValueError('Can only add Vector by ints')
-    return Vector(other * a for a in self)
-
-  def __rmul__(self, other):
-    return self.__mul__(other)
-
 UP = Vector((0, -1))
 DOWN = Vector((0, 1))
 LEFT = Vector((-1, 0))
