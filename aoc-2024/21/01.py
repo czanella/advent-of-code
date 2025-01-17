@@ -11,6 +11,7 @@ class Vector(tuple):
       raise ValueError('Can only subtract a Vector from another Vector')
     return Vector(a - b for (a, b) in zip(self, other))
 
+
 numerical_keyboard = {
   '7': Vector((0,0)),
   '8': Vector((1,0)),
@@ -40,13 +41,6 @@ arrow_keyboard = {
   RIGHT: Vector((2,1)),
 }
 
-arrow_keyboard_str = {
-  UP: '^',
-  RIGHT: '>',
-  DOWN: 'v',
-  LEFT: '<',
-  'A': 'A',
-}
 
 def memoize(f):
   cache = {}
@@ -58,6 +52,7 @@ def memoize(f):
     return cache[key]
 
   return inner
+
 
 def horizontal_vertical(source, destination):
   delta = destination - source
@@ -89,6 +84,7 @@ def vertical_horizontal(source, destination):
     yield vertical
   for _ in range(abs(delta[0])):
     yield horizontal
+
 
 @memoize
 def push_button(source, destination, gap, depth=0):
@@ -125,6 +121,7 @@ def push_button(source, destination, gap, depth=0):
 
   return min(candidates)
 
+
 def push_sequence(sequence, depth=0):
   return sum(
     push_button(
@@ -134,6 +131,7 @@ def push_sequence(sequence, depth=0):
       depth,
     ) for (a, b) in pairwise(chain('A', sequence))
   )
+
 
 print(
   sum(
