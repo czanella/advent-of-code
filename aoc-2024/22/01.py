@@ -1,13 +1,13 @@
 def mix(a, b):
-  return a ^b
+  return a ^ b
 
 def prune(a):
-  return a % 16777216
+  return a & 16777215
 
 def generate_secret_number(n):
-  n = prune(mix(n * 64, n))
-  n = prune(mix(n // 32, n))
-  n = prune(mix(n * 2048, n))
+  n = prune(mix(n << 6, n))
+  n = prune(mix(n >> 5, n))
+  n = prune(mix(n << 11, n))
   return n
 
 def generate_2000_secrets(n):
