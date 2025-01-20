@@ -29,4 +29,4 @@ for computer in computers:
   if len(candidate) > len(result):
     result = candidate
 
-print(','.join(sorted(result)))
+print(','.join(result))
