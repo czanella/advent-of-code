@@ -63,7 +63,10 @@ for row in map(lambda r:r.strip(), open('./input.txt')):
     exp = Expression(row)
     expressions[exp.output] = exp
 
-pairs = (('nqk', 'z07'),)
+pairs = (
+  ('nqk', 'z07'),
+  ('fgt', 'pcp'),
+)
 for a, b in pairs:
   expressions[a].output, expressions[b].output = expressions[b].output, expressions[a].output
   expressions[a], expressions[b] = expressions[b], expressions[a]
