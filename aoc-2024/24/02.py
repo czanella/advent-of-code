@@ -48,6 +48,8 @@ class Expression:
   def __str__(self):
     return f'{self.a} {self.command} {self.b} -> {self.output}'
 
+  def __hash__(self):
+    return hash((self.a, self.command, self.b, self.output))
 
 initial_values = {}
 expressions = {}
@@ -66,6 +68,7 @@ for row in map(lambda r:r.strip(), open('./input.txt')):
 pairs = (
   ('nqk', 'z07'),
   ('fgt', 'pcp'),
+  ('fpq', 'z24'),
 )
 for a, b in pairs:
   expressions[a].output, expressions[b].output = expressions[b].output, expressions[a].output
@@ -75,13 +78,13 @@ expressions_set = set()
 
 #for z_key in sorted(filter(lambda k:k[0] == 'z', expressions)):
 #  print(f'({int(z_key[1:])})')
-#  bit_expressions = list(
+#  bit_expressions = set(
 #    filter(
 #      lambda e:e not in expressions_set,
 #      expressions[z_key].dependencies(expressions),
 #    ),
 #  )
-#  expressions_set |= set(bit_expressions)
+#  expressions_set |= bit_expressions
 #  for expression in sorted(
 #    bit_expressions,
 #    key=lambda e:e.sort_key(),
