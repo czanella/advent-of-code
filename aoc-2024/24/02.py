@@ -1,8 +1,6 @@
-COMMANDS = {
-  'AND': lambda x,y: x & y,
-  'OR': lambda x,y: x | y,
-  'XOR': lambda x,y: x ^ y,
-}
+# NOTE: this script doesn't solve the problem; it merely sorts the expressions in the
+# input file so it's easier to notice patterns and find which expressions are wrong
+from itertools import chain
 
 class Expression:
   def __init__(self, s):
@@ -10,23 +8,6 @@ class Expression:
     self.a, self.b = sorted((a, b))
     self.command = command
     self.output = output
-
-  def eval(self, expressions, initial_values):
-    v1, v2 = (
-      initial_values[v] if v in initial_values else expressions[v].eval(expressions, initial_values)
-      for v in (self.a, self.b)
-    )
-    return COMMANDS[self.command](v1, v2)
-
-  @property
-  def bit(self):
-    if self.output[0] == 'z':
-      return int(self.output[1:])
-    if self.a[0] in ('x', 'y'):
-      return int(self.a[1:])
-    if self.b[0] in ('x', 'y'):
-      return int(self.b[1:])
-    return None
 
   def dependencies(self, expressions):
     queue = [self]
@@ -69,35 +50,29 @@ pairs = (
   ('nqk', 'z07'),
   ('fgt', 'pcp'),
   ('fpq', 'z24'),
+  ('srn', 'z32'),
 )
+
 for a, b in pairs:
   expressions[a].output, expressions[b].output = expressions[b].output, expressions[a].output
   expressions[a], expressions[b] = expressions[b], expressions[a]
 
 expressions_set = set()
 
-#for z_key in sorted(filter(lambda k:k[0] == 'z', expressions)):
-#  print(f'({int(z_key[1:])})')
-#  bit_expressions = set(
-#    filter(
-#      lambda e:e not in expressions_set,
-#      expressions[z_key].dependencies(expressions),
-#    ),
-#  )
-#  expressions_set |= bit_expressions
-#  for expression in sorted(
-#    bit_expressions,
-#    key=lambda e:e.sort_key(),
-#  ):
-#    print(expression)
-#  print('---------------')
+for z_key in sorted(filter(lambda k:k[0] == 'z', expressions)):
+  print(f'({int(z_key[1:])})')
+  bit_expressions = set(
+    filter(
+      lambda e:e not in expressions_set,
+      expressions[z_key].dependencies(expressions),
+    ),
+  )
+  expressions_set |= bit_expressions
+  for expression in sorted(
+    bit_expressions,
+    key=lambda e:e.sort_key(),
+  ):
+    print(expression)
+  print('---------------')
 
-initial_values = {
-  **{f'x{i//10}{i%10}': 1 for i in range(45)},
-  **{f'y{i//10}{i%10}': 0 for i in range(45)},
-}
-initial_values['x00'] = 1
-
-for z_key in sorted(filter(lambda k:k[0] == 'z', expressions), reverse=True):
-  print(expressions[z_key].eval(expressions, initial_values), end='')
-print()
+print(','.join(sorted(chain(*pairs))))
