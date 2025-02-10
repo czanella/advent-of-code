@@ -1,6 +1,6 @@
 import re
 from collections import defaultdict
-from itertools import pairwise
+from itertools import batched
 
 HEX = {
   '0': 0,
@@ -27,6 +27,23 @@ def hex_to_dec(digits):
     result = 16 * result + HEX[digit]
   return result
 
+def pixels_in_row(segments):
+  return sum(p[1] - p[0] + 1 for p in batched(segments, 2))
+
+def mix_segments(s1, s2):
+  events = sorted(
+    (x, 1 if i % 2 == 0 else -1) for i, x in enumerate(s1 + s2)
+  )
+  result = []
+  count = 0
+  for x, k in events:
+    if count == 0:
+      result.append(x)
+    count += k
+    if count == 0:
+      result.append(x)
+  return result
+
 class Vector(tuple):
   def __add__(self, other):
     return Vector(map(sum, zip(self, other)))
@@ -39,10 +56,10 @@ class Vector(tuple):
   def __rmul__(self, other):
     return self.__mul__(other)
 
-RIGHT = Vector((0, 1))
-DOWN = Vector((1, 0))
-LEFT = Vector((0, -1))
-UP = Vector((-1, 0))
+RIGHT = Vector((1, 0))
+DOWN = Vector((0, 1))
+LEFT = Vector((-1, 0))
+UP = Vector((0, -1))
 
 DIRECTIONS = [
   RIGHT,
@@ -58,42 +75,50 @@ DIRECTION_LETTERS = {
   'U': 3,
 }
 
-events_dict = defaultdict(lambda:{'start':set(), 'end':set()})
+START = 'START'
+END = 'END'
+vertices = defaultdict(list)
 
 pos = Vector((0,0))
-for row in map(lambda r:r.strip(), open('./sample.txt')):
-  # *digits, direction = re.search(r'#(\w+)\)', row).group(1)
-  # direction = DIRECTIONS[int(direction)]
-  # distance = hex_to_dec(digits)
-  direction, distance, _ = row.split(' ')
-  direction = DIRECTIONS[DIRECTION_LETTERS[direction]]
-  distance = int(distance)
+for row in map(lambda r:r.strip(), open('./input.txt')):
+  *digits, direction = re.search(r'#(\w+)\)', row).group(1)
+  direction = DIRECTIONS[int(direction)]
+  distance = hex_to_dec(digits)
+  #direction, distance, _ = row.split(' ')
+  #direction = DIRECTIONS[DIRECTION_LETTERS[direction]]
+  #distance = int(distance)
+  next_pos = pos + distance * direction
+
+  if direction == UP:
+    vertices[next_pos[1]].append((next_pos, START))
+    vertices[pos[1]].append((pos, END))
   if direction == DOWN:
-    events_dict[pos[0]]['start'].add(pos[1])
-    pos += distance * direction
-    events_dict[pos[0]]['end'].add(pos[1])
-  elif direction == UP:
-    events_dict[pos[0]]['end'].add(pos[1])
-    pos += distance * direction
-    events_dict[pos[0]]['start'].add(pos[1])
-  else:
-    pos += distance * direction
+    vertices[pos[1]].append((pos, START))
+    vertices[next_pos[1]].append((next_pos, END))
 
-scanline = sorted(events_dict.items())
-intermediate_pixels = 0
-previous_y = -1
-columns = set()
+  pos = next_pos
+
+for vertex_list in vertices.values():
+  vertex_list.sort()
+
+segments = []
+pixels_in_segments = 0
+previous_y = 0
+next_segments = []
 result = 0
-
-for y, events in scanline:
-  result += intermediate_pixels * (y - previous_y - 1)
-  for x in events['start']:
-    columns.add(x)
-  sorted_columns = sorted(columns)
-  inside = False
-  for column in sorted_columns:
-    if not inside:
-      inside = True
-    
+for y in sorted(vertices):
+  if pixels_in_segments > 0:
+    result += pixels_in_segments * (y - previous_y - 1)
+  next_segments = set(segments)
+  for vertex, event in vertices[y]:
+    if event == START:
+      next_segments |= {vertex[0]}
+    if event == END:
+      next_segments -= {vertex[0]}
+  next_segments = sorted(next_segments)
+  result += pixels_in_row(mix_segments(segments, next_segments))
+  previous_y = y
+  segments = next_segments
+  pixels_in_segments = sum(map(lambda p:p[1] - p[0] + 1, batched(segments, 2)))
 
 print(result)
