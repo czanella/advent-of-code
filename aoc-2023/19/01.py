@@ -1,5 +1,3 @@
-parsing_workflows = True
-
 class Expression:
   def __init__(self, exp):
     if ':' not in exp:
@@ -22,6 +20,7 @@ class Expression:
 
     return self.output if result else None
 
+
 class Workflow:
   def __init__(self, flow):
     self.name, body = flow[:-1].split('{')
@@ -34,14 +33,17 @@ class Workflow:
 
     raise ValueError(f'Could not evaluate {self.name} with {part}')
 
+
 def process_piece(workflows, piece):
   step = 'in'
   while step not in ('R', 'A'):
     step = workflows[step].eval(piece)
   return step
 
+
 workflows = {}
 pieces = []
+parsing_workflows = True
 
 for row in map(lambda r:r.strip(), open('./input.txt')):
   if not row:
@@ -51,7 +53,6 @@ for row in map(lambda r:r.strip(), open('./input.txt')):
     workflows[wf.name] = wf
   else:
     pieces.append({ k:int(v) for (k, v) in map(lambda x:x.split('='), row[1:-1].split(',')) })
-
 
 result = 0
 for piece in pieces:
