@@ -14,10 +14,6 @@ class Module:
   def send_pulse(self, pulse_source, pulse):
     return [(self, o, pulse) for o in self.outputs]
 
-  @property
-  def state(self):
-    return tuple()
-
 
 class FlipFlop(Module):
   def __init__(self):
@@ -34,10 +30,6 @@ class FlipFlop(Module):
       self.on = False
       return super().send_pulse(pulse_source, LOW_PULSE)
 
-  @property
-  def state(self):
-    return (self.on,)
-
 
 class Conjunction(Module):
   def __init__(self):
@@ -53,10 +45,6 @@ class Conjunction(Module):
     self.memory[pulse_source] = pulse
     output_pulse = LOW_PULSE if all(self.memory.values()) else HIGH_PULSE
     return super().send_pulse(pulse_source, output_pulse)
-
-  @property
-  def state(self):
-    return tuple(self.memory[o] for o in self.outputs)
 
 
 machine = {}
