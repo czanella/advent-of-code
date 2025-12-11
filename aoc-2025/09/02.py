@@ -1,6 +1,9 @@
 from itertools import pairwise, chain, combinations
 from collections import defaultdict
 
+START = 0
+END = 1
+
 def intersect(a1, a2, b1, b2):
   return a2 >= b1 and a1 <= b2
 
@@ -9,6 +12,19 @@ def in_rectangle(x, y, rectangle):
     x <= rectangle["x"][1] and \
     y >= rectangle["y"][0] and \
     y <= rectangle["y"][1]
+
+def slice_interval(interval, slices):
+  for slice in slices:
+    if intersect(*interval, *slice):
+      if interval[0] < slice[0]:
+        yield (interval[0], slice[0]-1)
+      if slice[1] < interval[1]:
+        interval = (slice[1]+1, interval[1])
+      else:
+        interval = None
+        break
+  if interval:
+    yield interval
 
 points = [tuple(map(int, row.strip().split(','))) for row in open('./sample.txt')]
 
@@ -29,14 +45,47 @@ result = 0
 for y, segments in horizontal_segments:
   # Check which rectangles have been closed (includes checking best area)
   for rectangle_y, rectangle_x in open_rectangles:
-    for segment in segments:
+    for segment in segments["end"]:
       if intersect(*rectangle_x, *segment):
         rectangle = { "x": rectangle_x, "y": (y, rectangle_y) }
         for a, b in combinations(points, 2):
-          if in_rectangle(a) and in_rectangle(b):
+          if in_rectangle(*a, rectangle) and in_rectangle(*b, rectangle):
             result = max(result, (abs(a[0] - b[0]) + 1) * (abs(a[1] - b[1]) + 1))
         break
 
-  # Check which new open rectangles starts have ben generated
+  # Add new open rectangles
+  intervals = []
+  for a, b in chain(
+    map(lambda r: r[1], open_rectangles),
+    map(lambda s: (s[0][0], s[1][0]), segments["start"]),
+  ):
+    print(a)
+    print(b)
+    intervals.append((a, START))
+    intervals.append((b, END))
+  intervals.sort()
+  print(intervals)
+
+  interval_count = 0
+  interval_start = None
+  for pos, type in intervals:
+    if interval_count == 0:
+      interval_start = pos
+    if type == START:
+      interval_count += 1
+    else:
+      interval_count -= 1
+      if interval_count == 0:
+        open_rectangles.append((y, (interval_start, pos)))
+  print(open_rectangles)
+  print('---------')
+  
   # Intersect end segments with open rectangles to reduce them
-  pass
+  new_open_rectangles = []
+  for _, rectangle_x in open_rectangles:
+    new_slices = slice_interval(rectangle_x, segments["end"])
+    for new_slice in new_slices:
+      new_open_rectangles.append((y, new_slice))
+  open_rectangles = new_open_rectangles
+
+print(result)
