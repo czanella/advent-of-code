@@ -17,9 +17,9 @@ def slice_interval(interval, slices):
   for slice in slices:
     if intersect(*interval, *slice):
       if interval[0] < slice[0]:
-        yield (interval[0], slice[0]-1)
+        yield (interval[0], slice[0])
       if slice[1] < interval[1]:
-        interval = (slice[1]+1, interval[1])
+        interval = (slice[1], interval[1])
       else:
         interval = None
         break
