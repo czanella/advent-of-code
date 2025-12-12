@@ -46,7 +46,7 @@ for y, segments in horizontal_segments:
   # Check which rectangles have been closed (includes checking best area)
   for rectangle_y, rectangle_x in open_rectangles:
     for segment in segments["end"]:
-      if intersect(*rectangle_x, *segment):
+      if intersect(*rectangle_x, segment[0][0], segment[1][0]):
         rectangle = { "x": rectangle_x, "y": (y, rectangle_y) }
         for a, b in combinations(points, 2):
           if in_rectangle(*a, rectangle) and in_rectangle(*b, rectangle):
@@ -54,38 +54,38 @@ for y, segments in horizontal_segments:
         break
 
   # Add new open rectangles
-  intervals = []
-  for a, b in chain(
-    map(lambda r: r[1], open_rectangles),
-    map(lambda s: (s[0][0], s[1][0]), segments["start"]),
-  ):
-    print(a)
-    print(b)
-    intervals.append((a, START))
-    intervals.append((b, END))
-  intervals.sort()
-  print(intervals)
+  if segments["start"]:
+    intervals = []
+    for a, b in chain(
+      map(lambda r: r[1], open_rectangles),
+      map(lambda s: (s[0][0], s[1][0]), segments["start"]),
+    ):
+      intervals.append((a, START))
+      intervals.append((b, END))
+    intervals.sort()
 
-  interval_count = 0
-  interval_start = None
-  for pos, type in intervals:
-    if interval_count == 0:
-      interval_start = pos
-    if type == START:
-      interval_count += 1
-    else:
-      interval_count -= 1
+    interval_count = 0
+    interval_start = None
+    for pos, type in intervals:
       if interval_count == 0:
-        open_rectangles.append((y, (interval_start, pos)))
-  print(open_rectangles)
-  print('---------')
+        interval_start = pos
+      if type == START:
+        interval_count += 1
+      else:
+        interval_count -= 1
+        if interval_count == 0:
+          open_rectangles.append((y, (interval_start, pos)))
   
   # Intersect end segments with open rectangles to reduce them
-  new_open_rectangles = []
-  for _, rectangle_x in open_rectangles:
-    new_slices = slice_interval(rectangle_x, segments["end"])
-    for new_slice in new_slices:
-      new_open_rectangles.append((y, new_slice))
-  open_rectangles = new_open_rectangles
+  if segments["end"]:
+    new_open_rectangles = []
+    for rectangle_y, rectangle_x in open_rectangles:
+      knives = sorted((x[1][0], x[0][0]) for x in segments["end"])
+      new_slices = list(slice_interval(rectangle_x, knives))
+      for new_slice in new_slices:
+        new_open_rectangles.append((rectangle_y, new_slice))
+    open_rectangles = new_open_rectangles
+  print(open_rectangles)
+  print('---------')
 
 print(result)
