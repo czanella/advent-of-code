@@ -26,7 +26,7 @@ def slice_interval(interval, slices):
   if interval:
     yield interval
 
-points = [tuple(map(int, row.strip().split(','))) for row in open('./sample.txt')]
+points = [tuple(map(int, row.strip().split(','))) for row in open('./input.txt')]
 
 horizontal_segments = defaultdict(lambda:{ "start": [], "end": [] })
 for s in chain(pairwise(points), [(points[-1], points[0])]):
@@ -46,8 +46,8 @@ for y, segments in horizontal_segments:
   # Check which rectangles have been closed (includes checking best area)
   for rectangle_y, rectangle_x in open_rectangles:
     for segment in segments["end"]:
-      if intersect(*rectangle_x, segment[0][0], segment[1][0]):
-        rectangle = { "x": rectangle_x, "y": (y, rectangle_y) }
+      if intersect(*rectangle_x, segment[1][0], segment[0][0]):
+        rectangle = { "x": rectangle_x, "y": (rectangle_y, y) }
         for a, b in combinations(points, 2):
           if in_rectangle(*a, rectangle) and in_rectangle(*b, rectangle):
             result = max(result, (abs(a[0] - b[0]) + 1) * (abs(a[1] - b[1]) + 1))
@@ -85,7 +85,5 @@ for y, segments in horizontal_segments:
       for new_slice in new_slices:
         new_open_rectangles.append((rectangle_y, new_slice))
     open_rectangles = new_open_rectangles
-  print(open_rectangles)
-  print('---------')
 
 print(result)
