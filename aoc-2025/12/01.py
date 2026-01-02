@@ -114,14 +114,20 @@ for row in map(lambda r:r.strip(), open('./sample.txt')):
     inside_piece = True
   else:
     if inside_piece:
-      pieces.append(piece)
+      pieces.append(parse_piece(piece))
       inside_piece = False
       piece = []
 
   if 'x' in row:
     digits = tuple(int(d) for d in digits_re.findall(row))
     problems.append((digits[:2], digits[2:]))
-    
-import json
-print(json.dumps(pieces, indent=2))
-print(problems)
+
+grid_size, pieces_count = problems[0]
+grid = {x:set() for x in range(grid_size[0] * grid_size[1])}
+piece_index = 1
+for piece, piece_count in zip(pieces, pieces_count):
+  for _ in range(piece_count):
+    for position in generate_positions(*grid_size, piece):
+      add_position_to_grid(grid, (position, piece_index))
+    piece_index += 1
+
