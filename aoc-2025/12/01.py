@@ -1,4 +1,7 @@
-from functools import chain
+from itertools import chain
+import re
+
+digits_re = re.compile(r'\d+')
 
 def parse_piece(piece):
   return tuple(
@@ -98,3 +101,27 @@ def algorithm_x(grid, pieces, partial_solution=None):
 
     for removed_cell_id, removed_cell_set in removed_cells.items():
       grid[removed_cell_id] = removed_cell_set
+
+
+inside_piece = False
+pieces = []
+piece = []
+problems = []
+
+for row in map(lambda r:r.strip(), open('./sample.txt')):
+  if '#' in row:
+    piece.append(row)
+    inside_piece = True
+  else:
+    if inside_piece:
+      pieces.append(piece)
+      inside_piece = False
+      piece = []
+
+  if 'x' in row:
+    digits = tuple(int(d) for d in digits_re.findall(row))
+    problems.append((digits[:2], digits[2:]))
+    
+import json
+print(json.dumps(pieces, indent=2))
+print(problems)
