@@ -1,6 +1,4 @@
-positions = {}
-pieces = {}
-used_pieces = []
+from functools import chain
 
 def parse_piece(piece):
   return tuple(
@@ -33,7 +31,7 @@ def all_piece_variations(piece):
         yield p
       p = rotate_piece(p)
 
-def generate_positions(grid_width, grid_height, piece, piece_label):
+def generate_positions(grid_width, grid_height, piece):
   for piece_variation in all_piece_variations(piece):
     piece_width, piece_height = piece_dimensions(piece_variation)
     h_space = grid_width - piece_width + 1
@@ -42,11 +40,61 @@ def generate_positions(grid_width, grid_height, piece, piece_label):
         positions = []
         for piece_y, piece_row in enumerate(piece_variation):
           positions += [piece_x + x + (piece_y + y) * grid_width for piece_x in piece_row]
-        yield(tuple(positions), piece_label)
+        yield(tuple(positions))
 
-piece = parse_piece((
-  '####',
-  '#...',
-))
-for pos in generate_positions(10, 6, piece, 1):
-  print(pos)
+def remove_positions(grid, position_set):
+  for grid_index in chain(map(lambda p:p[0], position_set)):
+    if grid_index in grid:
+      grid[grid_index] -= position_set
+
+def add_position_to_grid(grid, position):
+  for grid_index in position[0]:
+    if grid_index in grid:
+      grid[grid_index].add(position)
+
+def algorithm_x(grid, pieces, partial_solution=None):
+  if partial_solution is None:
+    partial_solution = []
+
+  # If there are no more pieces, then we found a result
+  if not pieces:
+    yield tuple(partial_solution)
+
+  # Find the grid cell (column in Dancing Links table) with less possible positions
+  cell, cell_positions = min(grid.items(), key=lambda c:len(c[1]))
+  del grid[cell]
+
+  # Iterates through the positions in the cell, attempting to solve with each one
+  for candidate in cell_positions:
+    # Add the candidate to the partial solution
+    partial_solution.append(candidate)
+
+    # Removes from the grid all cells covered by the candidate
+    removed_cells = {}
+    for candidate_cell in candidate[0]:
+      if candidate_cell in grid:
+        removed_cells[candidate_cell] = grid[candidate_cell]
+        del grid[candidate_cell]
+    for removed_cell_set in removed_cells.values():
+      remove_positions(grid, removed_cell_set)
+
+    # The candidate's piece must also be removed
+    candidate_positions = pieces[candidate[1]]
+    del pieces[candidate[1]]
+    remove_positions(grid, candidate_positions)
+
+    # Recursive call
+    yield from algorithm_x(grid, pieces, partial_solution)
+
+    # Reverse the piece removal
+    for candidate_position in candidate_positions:
+      add_position_to_grid(grid, candidate_position)
+    pieces[candidate[1]] = candidate_positions
+
+    # Restore the cells covered by the candidate
+    for removed_cell_set in removed_cells.values():
+      for removed_position in removed_cell_set:
+        add_position_to_grid(grid, removed_position)
+
+    for removed_cell_id, removed_cell_set in removed_cells.items():
+      grid[removed_cell_id] = removed_cell_set
