@@ -59,8 +59,8 @@ def algorithm_x(grid, pieces, partial_solution=None):
   if partial_solution is None:
     partial_solution = []
 
-  # If there are no more pieces, then we found a result
-  if not pieces:
+  # If there are no more pieces or the grid is fully occupied, then we found a result
+  if not pieces or not grid:
     yield tuple(partial_solution)
 
   # Find the grid cell (column in Dancing Links table) with less possible positions
@@ -131,3 +131,5 @@ for piece, piece_count in zip(pieces, pieces_count):
       add_position_to_grid(grid, (position, piece_index))
     piece_index += 1
 
+solution_generator = algorithm_x(grid, pieces)
+print(next(solution_generator))
