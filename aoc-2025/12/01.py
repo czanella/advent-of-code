@@ -104,31 +104,33 @@ def algorithm_x(grid, pieces, partial_solution=None):
 
 
 inside_piece = False
-pieces = []
-piece = []
+piece_list = []
+current_piece = []
 problems = []
 
 for row in map(lambda r:r.strip(), open('./sample.txt')):
   if '#' in row:
-    piece.append(row)
+    current_piece.append(row)
     inside_piece = True
   else:
     if inside_piece:
-      pieces.append(parse_piece(piece))
+      piece_list.append(parse_piece(current_piece))
       inside_piece = False
-      piece = []
+      current_piece = []
 
   if 'x' in row:
     digits = tuple(int(d) for d in digits_re.findall(row))
     problems.append((digits[:2], digits[2:]))
 
 grid_size, pieces_count = problems[0]
+pieces = {x:set() for x in range(sum(pieces_count))}
 grid = {x:set() for x in range(grid_size[0] * grid_size[1])}
-piece_index = 1
-for piece, piece_count in zip(pieces, pieces_count):
+piece_index = 0
+for current_piece, piece_count in zip(piece_list, pieces_count):
   for _ in range(piece_count):
-    for position in generate_positions(*grid_size, piece):
+    for position in generate_positions(*grid_size, current_piece):
       add_position_to_grid(grid, (position, piece_index))
+      pieces[piece_index].add((position, piece_index))
     piece_index += 1
 
 solution_generator = algorithm_x(grid, pieces)
