@@ -99,6 +99,8 @@ def algorithm_x(grid, pieces, partial_solution=None):
       # Recursive call
       yield from algorithm_x(grid_copy, pieces_copy, partial_solution)
 
+      # Pop the candidate
+      partial_solution.pop()
 
 inside_piece = False
 piece_list = []
