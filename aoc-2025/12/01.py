@@ -1,4 +1,4 @@
-from itertools import chain
+import copy
 import re
 
 digits_re = re.compile(r'\d+')
@@ -45,12 +45,18 @@ def generate_positions(grid_width, grid_height, piece):
           positions += [piece_x + x + (piece_y + y) * grid_width for piece_x in piece_row]
         yield(tuple(positions))
 
-def remove_positions(grid, position_set):
-  for grid_index in chain(map(lambda p:p[0], position_set)):
-    if grid_index in grid:
-      grid[grid_index] -= position_set
+def remove_position(grid, position):
+  for grid_index in position[0]:
+    if grid_index in grid.keys():
+      grid[grid_index].discard(position)
+      if len(grid[grid_index]) == 0:
+        del grid[grid_index]
 
-def add_position_to_grid(grid, position):
+def remove_positions(grid, position_set):
+  for position in position_set:
+    remove_position(grid, position)
+
+def add_position(grid, position):
   for grid_index in position[0]:
     if grid_index in grid:
       grid[grid_index].add(position)
@@ -59,48 +65,39 @@ def algorithm_x(grid, pieces, partial_solution=None):
   if partial_solution is None:
     partial_solution = []
 
-  # If there are no more pieces or the grid is fully occupied, then we found a result
-  if not pieces or not grid:
+  # If there are no more pieces, then we found a result
+  if not pieces:
     yield tuple(partial_solution)
 
   # Find the grid cell (column in Dancing Links table) with less possible positions
-  cell, cell_positions = min(grid.items(), key=lambda c:len(c[1]))
-  del grid[cell]
+  if grid:
+    cell_positions = min(grid.values(), key=len)
 
-  # Iterates through the positions in the cell, attempting to solve with each one
-  for candidate in cell_positions:
-    # Add the candidate to the partial solution
-    partial_solution.append(candidate)
+    # Iterates through the positions in the cell, attempting to solve with each one
+    for candidate in cell_positions:
+      # Add the candidate to the partial solution
+      partial_solution.append(candidate)
 
-    # Removes from the grid all cells covered by the candidate
-    removed_cells = {}
-    for candidate_cell in candidate[0]:
-      if candidate_cell in grid:
-        removed_cells[candidate_cell] = grid[candidate_cell]
-        del grid[candidate_cell]
-    for removed_cell_set in removed_cells.values():
-      remove_positions(grid, removed_cell_set)
+      # Make a copy of the grid and its pieces
+      grid_copy = copy.deepcopy(grid)
+      pieces_copy = copy.deepcopy(pieces)
 
-    # The candidate's piece must also be removed
-    candidate_positions = pieces[candidate[1]]
-    del pieces[candidate[1]]
-    remove_positions(grid, candidate_positions)
+      # Removes from the grid all cells covered by the candidate
+      removed_cells = {}
+      for candidate_cell in candidate[0]:
+        if candidate_cell in grid_copy:
+          removed_cells[candidate_cell] = grid_copy[candidate_cell]
+          del grid_copy[candidate_cell]
+      for removed_cell_set in removed_cells.values():
+        remove_positions(grid_copy, removed_cell_set)
 
-    # Recursive call
-    yield from algorithm_x(grid, pieces, partial_solution)
+      # The candidate's piece must also be removed
+      candidate_positions = pieces_copy[candidate[1]]
+      del pieces_copy[candidate[1]]
+      remove_positions(grid_copy, candidate_positions)
 
-    # Reverse the piece removal
-    for candidate_position in candidate_positions:
-      add_position_to_grid(grid, candidate_position)
-    pieces[candidate[1]] = candidate_positions
-
-    # Restore the cells covered by the candidate
-    for removed_cell_set in removed_cells.values():
-      for removed_position in removed_cell_set:
-        add_position_to_grid(grid, removed_position)
-
-    for removed_cell_id, removed_cell_set in removed_cells.items():
-      grid[removed_cell_id] = removed_cell_set
+      # Recursive call
+      yield from algorithm_x(grid_copy, pieces_copy, partial_solution)
 
 
 inside_piece = False
@@ -129,9 +126,10 @@ piece_index = 0
 for current_piece, piece_count in zip(piece_list, pieces_count):
   for _ in range(piece_count):
     for position in generate_positions(*grid_size, current_piece):
-      add_position_to_grid(grid, (position, piece_index))
+      add_position(grid, (position, piece_index))
       pieces[piece_index].add((position, piece_index))
     piece_index += 1
 
-solution_generator = algorithm_x(grid, pieces)
-print(next(solution_generator))
+for solution in algorithm_x(grid, pieces):
+  print(solution)
+  print('\n')
