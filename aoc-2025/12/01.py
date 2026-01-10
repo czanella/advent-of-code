@@ -1,5 +1,6 @@
 import copy
 import re
+from itertools import chain
 
 digits_re = re.compile(r'\d+')
 
@@ -71,7 +72,8 @@ def algorithm_x(grid, pieces, partial_solution=None):
 
   # Find the grid cell (column in Dancing Links table) with less possible positions
   if grid:
-    cell_positions = min(grid.values(), key=len)
+    min_cell_size = min(map(len, grid.values()))
+    cell_positions = set.union(*filter(lambda x:len(x) == min_cell_size, grid.values()))
 
     # Iterates through the positions in the cell, attempting to solve with each one
     for candidate in cell_positions:
@@ -134,4 +136,3 @@ for current_piece, piece_count in zip(piece_list, pieces_count):
 
 for solution in algorithm_x(grid, pieces):
   print(solution)
-  print('\n')
