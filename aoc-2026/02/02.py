@@ -9,7 +9,7 @@ for a, b in combinations_with_replacement(enumerate(waypoints), 2):
 with open('./input.txt') as input:
     program = input.readline().strip()
 
-waypoint_weights = {w:(n + len(waypoints) - 1) % 6 + 1 for n,w in enumerate(waypoints)}
+waypoint_weights = {w:(n + len(waypoints) - 1) % len(waypoints) + 1 for n,w in enumerate(waypoints)}
 program = ''.join(sorted(program, reverse=True, key=lambda c:waypoint_weights[c]))
 
 print(sum(distances[(a, b)] for a, b in pairwise('r' + program)))
