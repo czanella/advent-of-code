@@ -9,4 +9,4 @@ for a, b in combinations_with_replacement(enumerate(waypoints), 2):
 with open('./input.txt') as input:
     program = input.readline().strip()
 
-print(sum(distances[(a, b)] for a, b, in pairwise('r' + program)))
+print(sum(distances[(a, b)] for a, b in pairwise('r' + program)))
