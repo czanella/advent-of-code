@@ -26,9 +26,7 @@ for i, row in enumerate(open('./input.txt')):
 result = 0
 for a in trees:
     for b in trees:
-        if a == b:
-            continue
-        if check_square(trees, a, b - a):
+        if a != b and check_square(trees, a, b - a):
             result += 1
 
 print(result//4)
