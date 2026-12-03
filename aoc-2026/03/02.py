@@ -1,5 +1,3 @@
-from collections import defaultdict
-
 class Vector(tuple):
     def __add__(self, other):
         return Vector(a + b for a, b in zip(self, other))
