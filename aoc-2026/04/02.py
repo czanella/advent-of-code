@@ -29,5 +29,4 @@ def min_instruction(s):
     return len(s)
 
 
-barcode = ''.join(line.strip() for line in open('./input.txt').readlines())
-print(min_instruction(barcode.strip()))
+print(min_instruction(''.join(line.strip() for line in open('./input.txt'))))
