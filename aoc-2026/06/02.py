@@ -4,10 +4,17 @@ import re
 class Vector(tuple):
     def __add__(self, other):
         return Vector(a + b for a, b in zip(self, other))
-
+    
     def __sub__(self, other):
         return Vector(a - b for a, b in zip(self, other))
-
+    
+    def __mul__(self, other):
+        if not isinstance(other, int) and not isinstance(other, float):
+            raise ValueError('Can only multiply Vector by number')
+        return Vector(other * x for x in self)
+    
+    def __rmul__(self, other):
+        return self * other
 
 # Solves a linear system of equations:
 # | a c |   | x |   | e |
@@ -69,8 +76,5 @@ va, vb = solve_system(*vector_a, *vector_b, *delta)
 # Map global coordinates to base lights
 vector_a = base_lights[lights[1]] - base_lights[lights[0]]
 vector_b = base_lights[lights[2]] - base_lights[lights[0]]
-result = (
-    vector_a[0] * va + vector_b[0] * vb + base_lights[lights[0]][0],
-    vector_a[1] * va + vector_b[1] * vb + base_lights[lights[0]][1],
-)
+result = vector_a * va + vector_b * vb + base_lights[lights[0]]
 print(result)
