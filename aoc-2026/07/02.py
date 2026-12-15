@@ -27,7 +27,7 @@ class ItemRule:
     def __init__(self, item_id):
         self.item_id = item_id
 
-    def eval_rule(self, graph):
+    def eval_rule(self, graph, visited):
         raise ValueError('eval_rule must be overriden')
 
     def invert_rule(self):
@@ -39,7 +39,7 @@ class AtRule(ItemRule):
         super().__init__(item_id)
         self.position = position
 
-    def eval_rule(self, graph):
+    def eval_rule(self, graph, visited):
         return self.position
 
 
@@ -49,8 +49,8 @@ class FromRule(ItemRule):
         self.other_item_id = other_item_id
         self.vector = vector
 
-    def eval_rule(self, graph):
-        other_item_position = graph.eval(self.other_item_id)
+    def eval_rule(self, graph, visited):
+        other_item_position = graph.eval(self.other_item_id, visited)
         return None if other_item_position is None else self.vector + other_item_position
 
     def invert_rule(self):
@@ -63,10 +63,12 @@ class BetweenRule(ItemRule):
         self.first_item_id = first_item_id
         self.second_item_id = second_item_id
 
-    def eval_rule(self, graph):
-        first_position = graph.eval(self.first_item_id)
-        second_position = graph.eval(self.second_item_id)
-        if first_position is None or second_position is None:
+    def eval_rule(self, graph, visited):
+        first_position = graph.eval(self.first_item_id, visited)
+        if first_position is None:
+            return None
+        second_position = graph.eval(self.second_item_id, visited)
+        if second_position is None:
             return None
         return (first_position + second_position) // 2
 
@@ -83,15 +85,20 @@ class StepRule(ItemRule):
         self.first_item_id = first_item_id
         self.second_item_id = second_item_id
 
-    def eval_rule(self, graph):
-        first_position = graph.eval(self.first_item_id)
-        second_position = graph.eval(self.second_item_id)
-        if first_position is None or second_position is None:
+    def eval_rule(self, graph, visited):
+        first_position = graph.eval(self.first_item_id, visited)
+        if first_position is None:
+            return None
+        second_position = graph.eval(self.second_item_id, visited)
+        if second_position is None:
             return None
         return second_position + (second_position - first_position)
 
     def invert_rule(self):
-        return (BetweenRule(self.second_item_id, self.item_id, self.first_item_id),)
+        return (
+            BetweenRule(self.second_item_id, self.item_id, self.first_item_id),
+            StepRule(self.first_item_id, self.item_id, self.second_item_id),
+        )
 
 
 
@@ -131,23 +138,22 @@ class Graph:
         self.nodes[rule.item_id].append(rule)
 
     def eval(self, item_id, visited=None):
-        print('EVAL', item_id)
         if item_id in self.cache:
             return self.cache[item_id]
         if visited is None:
-            visited = set()
+            visited = []
         if item_id in visited:
             return None
-        visited.add(item_id)
+        visited.append(item_id)
         result = None
         for rule in self.nodes[item_id]:
-            candidate = rule.eval_rule(self)
+            candidate = rule.eval_rule(self, visited)
             if candidate is not None:
                 result = candidate
                 break
         if result is not None:
             self.cache[item_id] = result
-        visited.remove(item_id)
+        assert visited.pop() == item_id, f'Wait, what? {item_id}'
         return result
 
 
