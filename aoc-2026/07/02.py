@@ -27,10 +27,13 @@ class ItemRule:
     def __init__(self, item_id):
         self.item_id = item_id
 
-    def eval_rule(self, graph, visited):
+    def eval_rule(self, node_values):
         raise ValueError('eval_rule must be overriden')
 
     def invert_rule(self):
+        return ()
+
+    def dependencies(self):
         return ()
 
 
@@ -39,7 +42,7 @@ class AtRule(ItemRule):
         super().__init__(item_id)
         self.position = position
 
-    def eval_rule(self, graph, visited):
+    def eval_rule(self, node_values):
         return self.position
 
 
@@ -49,12 +52,15 @@ class FromRule(ItemRule):
         self.other_item_id = other_item_id
         self.vector = vector
 
-    def eval_rule(self, graph, visited):
-        other_item_position = graph.eval(self.other_item_id, visited)
-        return None if other_item_position is None else self.vector + other_item_position
+    def eval_rule(self, node_values):
+        other_item_position = node_values[self.other_item_id]
+        return self.vector + other_item_position
 
     def invert_rule(self):
         return (FromRule(self.other_item_id, self.item_id, self.vector * -1),)
+
+    def dependencies(self):
+        return (self.other_item_id,)
 
 
 class BetweenRule(ItemRule):
@@ -63,13 +69,9 @@ class BetweenRule(ItemRule):
         self.first_item_id = first_item_id
         self.second_item_id = second_item_id
 
-    def eval_rule(self, graph, visited):
-        first_position = graph.eval(self.first_item_id, visited)
-        if first_position is None:
-            return None
-        second_position = graph.eval(self.second_item_id, visited)
-        if second_position is None:
-            return None
+    def eval_rule(self, node_values):
+        first_position = node_values[self.first_item_id]
+        second_position = node_values[self.second_item_id]
         return (first_position + second_position) // 2
 
     def invert_rule(self):
@@ -78,6 +80,9 @@ class BetweenRule(ItemRule):
             StepRule(self.second_item_id, self.first_item_id, self.item_id),
         )
 
+    def dependencies(self):
+        return (self.first_item_id, self.second_item_id)
+
 
 class StepRule(ItemRule):
     def __init__(self, item_id, first_item_id, second_item_id):
@@ -85,13 +90,9 @@ class StepRule(ItemRule):
         self.first_item_id = first_item_id
         self.second_item_id = second_item_id
 
-    def eval_rule(self, graph, visited):
-        first_position = graph.eval(self.first_item_id, visited)
-        if first_position is None:
-            return None
-        second_position = graph.eval(self.second_item_id, visited)
-        if second_position is None:
-            return None
+    def eval_rule(self, node_values):
+        first_position = node_values[self.first_item_id]
+        second_position = node_values[self.second_item_id]
         return second_position + (second_position - first_position)
 
     def invert_rule(self):
@@ -100,6 +101,8 @@ class StepRule(ItemRule):
             StepRule(self.first_item_id, self.item_id, self.second_item_id),
         )
 
+    def dependencies(self):
+        return (self.first_item_id, self.second_item_id)
 
 
 # One parser for each type of rule
@@ -128,41 +131,55 @@ def parse_row(row):
     raise ValueError('Row with unknown rule: ', row)
 
 
-# Graph class where each item id is a node and its children are rules connecting to other items
-class Graph:
-    def __init__(self):
-        self.nodes = defaultdict(list)
-        self.cache = {}
-
-    def add(self, rule):
-        self.nodes[rule.item_id].append(rule)
-
-    def eval(self, item_id, visited=None):
-        if item_id in self.cache:
-            return self.cache[item_id]
-        if visited is None:
-            visited = []
-        if item_id in visited:
-            return None
-        visited.append(item_id)
-        result = None
-        for rule in self.nodes[item_id]:
-            candidate = rule.eval_rule(self, visited)
-            if candidate is not None:
-                result = candidate
-                break
-        if result is not None:
-            self.cache[item_id] = result
-        assert visited.pop() == item_id, f'Wait, what? {item_id}'
-        return result
-
-
-# Build the graph
-graph = Graph()
+# Parse the rules
+rules = defaultdict(set)
+at_rules = set()
 for row in open('./input.txt'):
     rule = parse_row(row)
-    graph.add(rule)
+    if isinstance(rule, AtRule):
+        at_rules.add(rule.item_id)
+    for dependency in rule.dependencies():
+        rules[rule.item_id].add(dependency)
     for sub_rule in rule.invert_rule():
-        graph.add(sub_rule)
+        for dependency in sub_rule.dependencies():
+            rules[sub_rule.item_id].add(dependency)
 
-print(graph.eval('X'))
+
+# queue = ['X']
+# visited = set()
+# while(queue):
+#     current, queue = queue[0], queue[1:]
+#     if current in visited:
+#         continue
+#     visited.add(current)
+#     for neighbor in rules[current]:
+#         queue.append(neighbor)
+
+# for x in visited:
+#     print(x)
+# print('---------')
+# for x in at_rules:
+#     print(x)
+
+# Parse the rules
+unsolved_rules = []
+for row in open('./input.txt'):
+    rule = parse_row(row)
+    unsolved_rules.append(rule)
+    for sub_rule in rule.invert_rule():
+        unsolved_rules.append(sub_rule)
+
+# Main cycle. Each loop evaluates rules that can be evaluated
+results = {}
+rules = []
+while len(rules) != len(unsolved_rules):
+    print(len(unsolved_rules))
+    rules = unsolved_rules
+    unsolved_rules = []
+    for rule in rules:
+        if any((dependency not in results) for dependency in rule.dependencies()):
+            unsolved_rules.append(rule)
+            continue
+        results[rule.item_id] = rule.eval_rule(results)
+
+print(results['X'])
