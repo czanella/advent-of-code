@@ -78,10 +78,31 @@ def parse_row(row):
     raise ValueError('Could not parse row', row)
 
 
-expressions = defaultdict(set)
+# Parse all the expressions and organize them by variable
+expressions = defaultdict(list)
+expressions_list = []
 for row in open('./input.txt'):
     exp = parse_row(row)
+    expressions_list.append(exp)
     for variable in exp.variable_names():
-        expressions[variable].add(exp)
+        expressions[variable].append(exp)
 
-print(len(expressions['X']))
+# Find out which variables can be reached from X
+reachable_variables = set()
+queue = ['X']
+visited_expressions = set()
+
+while queue:
+    current, queue = queue[0], queue[1:]
+    if current in reachable_variables:
+        continue
+    reachable_variables.add(current)
+    for expression in expressions[current]:
+        if expression in visited_expressions:
+            continue
+        visited_expressions.add(expression)
+        queue += expression.variable_names()
+
+print(len(reachable_variables))
+reachable_expressions = [exp for exp in expressions_list if any(v in reachable_variables for v in exp.variable_names())]
+print(len(reachable_expressions))
