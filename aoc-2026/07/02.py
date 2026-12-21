@@ -1,5 +1,6 @@
 import re
 from fractions import Fraction
+from collections import defaultdict
 
 # Vector for easier operations with coordinates
 class Vector(tuple):
@@ -28,6 +29,9 @@ class Expression:
     def __init__(self, variables, right_side):
         self.variables = variables
         self.right_side = right_side
+
+    def variable_names(self):
+        return set(self.variables)
 
     def __str__(self):
         return ' + '.join('*'.join((str(b), str(a))) for a, b in self.variables.items()) + ' = ' + str(self.right_side)
@@ -74,5 +78,10 @@ def parse_row(row):
     raise ValueError('Could not parse row', row)
 
 
-for row in open('./sample.txt'):
-    print(parse_row(row))
+expressions = defaultdict(set)
+for row in open('./input.txt'):
+    exp = parse_row(row)
+    for variable in exp.variable_names():
+        expressions[variable].add(exp)
+
+print(len(expressions['X']))
