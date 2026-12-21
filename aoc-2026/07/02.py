@@ -1,12 +1,13 @@
+from itertools import chain
 from collections import defaultdict
 
 # Vector for easier operations with coordinates
 class Vector(tuple):
     def __add__(self, other):
-        return Vector(x+y for x,y in zip(self, other))
+        return Vector(x + y for x,y in zip(self, other))
 
     def __sub__(self, other):
-        return Vector(x-y for x,y in zip(self, other))
+        return Vector(x - y for x,y in zip(self, other))
 
     def __mul__(self, other):
         if not isinstance(other, int) and not isinstance(other, float):
@@ -131,55 +132,29 @@ def parse_row(row):
     raise ValueError('Row with unknown rule: ', row)
 
 
-# Parse the rules
-rules = defaultdict(set)
-at_rules = set()
-for row in open('./input.txt'):
-    rule = parse_row(row)
-    if isinstance(rule, AtRule):
-        at_rules.add(rule.item_id)
-    for dependency in rule.dependencies():
-        rules[rule.item_id].add(dependency)
-    for sub_rule in rule.invert_rule():
-        for dependency in sub_rule.dependencies():
-            rules[sub_rule.item_id].add(dependency)
-
-
-# queue = ['X']
-# visited = set()
-# while(queue):
-#     current, queue = queue[0], queue[1:]
-#     if current in visited:
-#         continue
-#     visited.add(current)
-#     for neighbor in rules[current]:
-#         queue.append(neighbor)
-
-# for x in visited:
-#     print(x)
-# print('---------')
-# for x in at_rules:
-#     print(x)
 
 # Parse the rules
-unsolved_rules = []
+rules_list = []
 for row in open('./input.txt'):
     rule = parse_row(row)
-    unsolved_rules.append(rule)
+    rules_list.append(rule)
     for sub_rule in rule.invert_rule():
-        unsolved_rules.append(sub_rule)
+        rules_list.append(sub_rule)
+
 
 # Main cycle. Each loop evaluates rules that can be evaluated
 results = {}
 rules = []
+unsolved_rules = list(rules_list)
 while len(rules) != len(unsolved_rules):
-    print(len(unsolved_rules))
     rules = unsolved_rules
     unsolved_rules = []
     for rule in rules:
+        if rule.item_id in results:
+            continue
         if any((dependency not in results) for dependency in rule.dependencies()):
             unsolved_rules.append(rule)
-            continue
-        results[rule.item_id] = rule.eval_rule(results)
+        else:
+            results[rule.item_id] = rule.eval_rule(results)
 
 print(results['X'])
