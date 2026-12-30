@@ -1,78 +1,34 @@
 import re
-from fractions import Fraction
-from collections import defaultdict
-
-# Vector for easier operations with coordinates
-class Vector(tuple):
-    def __add__(self, other):
-        return Vector(x + y for x,y in zip(self, other))
-
-    def __sub__(self, other):
-        return Vector(x - y for x,y in zip(self, other))
-
-    def __mul__(self, other):
-        if not isinstance(other, (int, float, Fraction)):
-            raise ValueError('Vector can only be multiplied by numbers')
-        return Vector(x * other for x in self)
-
-    def __rmul__(self, other):
-        return self.__mul__(other)
-
-    def __truediv__(self, other):
-        if not isinstance(other, (int, float, Fraction)):
-            raise ValueError('Vector can only be divided by numbers')
-        return Vector(x / other for x in self)
-
-
-# Represents an expression in a linear system of equations
-class Expression:
-    def __init__(self, variables, right_side):
-        self.variables = variables
-        self.right_side = right_side
-
-    def variable_names(self):
-        return set(self.variables)
-
-    def apply_value(self, variable, value):
-        if variable not in self.variables:
-            return
-        self.right_side -= self.variables[variable] * value
-        del self.variables[variable]
-
-    def __bool__(self):
-        return bool(self.variables)
-
-    def __str__(self):
-        return ' + '.join('*'.join((str(b), str(a))) for a, b in self.variables.items()) + ' = ' + str(self.right_side)
-
-
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.sparse.linalg import lsqr
 
 def parse_at(tokens):
-    return Expression(
-        {
-            tokens[0]: Fraction(1),
+    return {
+        'variables': {
+            tokens[0]: 1,
         },
-        Vector(Fraction(x) for x in tokens[-1].split(','))
-    )
+        'right_side': np.array([int(x) for x in tokens[-1].split(',')])
+    }
 
 def parse_from(tokens):
-    return Expression(
-        {
-            tokens[0]: Fraction(1),
-            tokens[-1]: Fraction(-1),
+    return {
+        'variables': {
+            tokens[0]: 1,
+            tokens[-1]: -1,
         },
-        Vector(Fraction(x) for x in tokens[2].split(','))
-    )
+        'right_side': np.array([int(x) for x in tokens[2].split(',')]),
+    }
 
 def parse_between(tokens):
-    return Expression(
-        {
-            tokens[-3]: Fraction(1, 2),
-            tokens[-1]: Fraction(1, 2),
-            tokens[0]: Fraction(-1),
+    return {
+        'variables': {
+            tokens[-3]: .5,
+            tokens[-1]: .5,
+            tokens[0]: -1,
         },
-        Vector((Fraction(0), Fraction(0))),
-    )
+        'right_side': np.array([0, 0]),
+    }
 
 parsers = {
     'at': parse_at,
@@ -89,53 +45,47 @@ def parse_row(row):
 
 
 # Parse all the expressions and organize them by variable
-expressions = defaultdict(set)
 expressions_list = []
 for row in open('./input.txt'):
-    exp = parse_row(row)
-    expressions_list.append(exp)
-    for variable in exp.variable_names():
-        expressions[variable].add(exp)
-
-# Find out which variables can be reached from X
-def find_reachable_variables(expressions, start):
-    reachable_variables = set()
-    queue = [start]
-    reachable_expressions = set()
-
-    while queue:
-        current, queue = queue[0], queue[1:]
-        if current in reachable_variables:
-            continue
-        reachable_variables.add(current)
-        for expression in expressions[current]:
-            if expression in reachable_expressions:
-                continue
-            reachable_expressions.add(expression)
-            queue += expression.variable_names()
-
-    return reachable_variables
+    expressions_list.append(parse_row(row))
 
 
-x_variables = find_reachable_variables(expressions, 'X')
-expressions = {v:e for v,e in expressions.items() if v in x_variables}
-expressions_list = [e for e in expressions_list if e.variable_names() & x_variables]
+def solve_sparse_system(equations):
+    # 1. Map every unique variable name to a column index
+    var_to_idx = {}
+    rows = []
+    cols = []
+    vals = []
+    rhs_list = []
 
-# On each loop, the expressions with a single variable are evaluated and applied to other expressions
-results = {}
-single_expressions = set(exp for exp in expressions_list if len(exp.variables) == 1)
-print(len(expressions))
-while single_expressions:
-    for single_var in single_expressions:
-        var = list(single_var.variable_names())[0]
-        value = single_var.right_side / single_var.variables[var]
-        for exp in list(expressions[var]):
-            exp.apply_value(var, value)
-            if not exp:
-                expressions[var].remove(exp)
-        results[var] = value
-        del expressions[var]
-    expressions_list = list(exp for exp in expressions_list if exp)
-    single_expressions = set(exp for exp in expressions_list if len(exp.variables) == 1)
+    for row_idx, eq in enumerate(equations):
+        rhs_list.append(eq['right_side'])
+        
+        for var_name, coeff in eq['variables'].items():
+            if var_name not in var_to_idx:
+                var_to_idx[var_name] = len(var_to_idx)
+            
+            rows.append(row_idx)
+            cols.append(var_to_idx[var_name])
+            vals.append(coeff)
 
-print(len(expressions))
+    num_eqs = len(equations)
+    num_vars = len(var_to_idx)
+
+    # 2. Construct the sparse matrix A
+    A = csr_matrix((vals, (rows, cols)), shape=(num_eqs, num_vars), dtype=float)
+    B = np.array(rhs_list, dtype=float)
+
+    # 3. Solve the system (handles both 1D scalars and 2D+ vectors)
+    if B.ndim == 1:
+        # atol/btol set to 1e-12 for high numerical precision
+        x_sol = lsqr(A, B, atol=1e-12, btol=1e-12)[0]
+        return {var: float(x_sol[idx]) for var, idx in var_to_idx.items()}
+    else:
+        num_dims = B.shape[1]
+        X_sol = np.zeros((num_vars, num_dims))
+        for dim in range(num_dims):
+            X_sol[:, dim] = lsqr(A, B[:, dim], atol=1e-12, btol=1e-12)[0]
+        return {var: X_sol[idx].tolist() for var, idx in var_to_idx.items()}
+
+print(solve_sparse_system(expressions_list)['X'])
